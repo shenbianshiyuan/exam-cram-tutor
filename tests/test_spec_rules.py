@@ -379,7 +379,7 @@ class ReleaseReadinessTests(unittest.TestCase):
         ci_txt = wf.read_text(encoding="utf-8")
         self.assertIn("ubuntu-latest", ci_txt)
         self.assertIn('          - os: ubuntu-22.04\n            python: "3.8"', ci_txt)
-        self.assertIn('          - os: macos-14\n            python: "3.12"', ci_txt)
+        self.assertIn('          - os: macos-15-intel\n            python: "3.12"', ci_txt)
         needle1 = "C:/Users/" + "huang"
         needle2 = "C:\\Users\\" + "huang"
         for folder in ("scripts", "references", "tests"):
