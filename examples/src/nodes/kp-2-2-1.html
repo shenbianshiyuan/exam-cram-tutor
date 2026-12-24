@@ -1,0 +1,50 @@
+<div class="terms">
+  <div class="term">
+    <div class="term-hd"><span class="def">前驱</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：链表中排在指定结点前面的那个结点。</div>
+    <div class="sym">符号：<span class="fml">$p$</span></div>
+    <div class="plain">通俗：站在要改位置的前一格。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">后继</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：由当前结点指针域指向的下一个结点。</div>
+    <div class="sym">符号：<span class="fml">$p \to \text{next}$</span></div>
+    <div class="plain">通俗：紧跟着的下一格。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">头结点</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：放在第一个元素之前、便于统一表头操作的辅助结点。</div>
+    <div class="sym">符号：<span class="fml">$L \to \text{next}$</span> 指向首元结点</div>
+    <div class="plain">通俗：表头前加个哨兵，插入删除不用分情况。例：排队买票时最前面设一个不卖票的引导牌，第一个人离队和别人离队按同一套规则改指针。</div>
+  </div>
+</div>
+<p><strong>概念联系</strong>：单链表要改某处，必须先找到它的「前驱」<span class="fml">$p$</span>；要删的是 <span class="fml">$p$</span> 的「后继」<span class="fml">$q$</span>；表头操作用「头结点」统一处理，避免空指针分支。改链的核心原则是先把新关系接好再断开旧指针，如果先把前驱指向新结点，原来后继的地址就再也找不回来了。</p>
+<p><strong>必记</strong>：</p>
+<ol class="memlist">
+  <li><span class="mem-tag">模板</span>插入：<span class="fml">$s\to\text{next} = p\to\text{next};\quad p\to\text{next} = s;$</span></li>
+  <li><span class="mem-tag">模板</span>删除：<span class="fml">$q = p\to\text{next};\quad p\to\text{next} = q\to\text{next};\quad \text{free}(q);$</span></li>
+  <li><span class="mem-tag">思路</span>删除的两条核心语句是「先存 <span class="fml">$q$</span>、再跨过 <span class="fml">$q$</span>」；<span class="fml">$\text{free}(q)$</span> 只负责释放内存，口诀「先存后改，最后释放」。</li>
+</ol>
+<div class="past-q">
+  <div class="pq-src">真题 · 2024 期末 A 卷 · 算法设计（示例）</div>
+  <p class="pq-q">在带头结点 L 的单链表中，删除值为 x 的第一个结点，写出算法。</p>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">解法</span></p><p>解析：从 L 开始，找 <code>p-&gt;next</code> 值等于 x 的结点：<code>q = p-&gt;next; p-&gt;next = q-&gt;next; free(q); return;</code> 找不到返回空。</p><p><strong>采分点</strong>：定位前驱、改链顺序、释放内存、返回值。</p></div></details></div>
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q1</span><span class="badge soft">简答</span> 写出删除 p 的后继结点 q 的两条核心语句。</div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：q = p-&gt;next; p-&gt;next = q-&gt;next;</span></p><p>解析：第一条保存 q，第二条跨过 q 改链；<code>free(q);</code> 是释放，不属于这两条核心语句。</p></div></details>
+</div>
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q2</span><span class="badge warm">变式</span> 若要求只给结点指针 p（不知前驱），如何在 O(1) 内「删除 p」？</div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">把后继结点的值复制到 $p$，再删除并释放原后继结点</span></p><p>解析：把后继的值复制到 p，再删后继；末尾结点需另作处理。</p></div></details>
+</div>
+
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q3</span><span class="badge soft">选择</span> 带头结点的单链表在删除第一个元素结点时，不需要单独判断空表特殊情况的原因是？</div>
+  <ol class="q-opts" data-answer="B">
+    <li>删除第一个结点不需要改任何指针</li>
+    <li>头结点总是存在，删首元结点与删其他位置一样都是改前驱（头结点）的后继指针</li>
+    <li>头结点里存放的就是第一个元素的数据</li>
+    <li>编译器会自动处理指针越界</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：B</span></p><p>解析：头结点不存元素数据、始终存在；首元结点的前驱就是头结点 $L$，统一走 $q=L\to\text{next};\ L\to\text{next}=q\to\text{next};$ 即可。</p></div></details>
+</div>

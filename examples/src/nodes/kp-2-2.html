@@ -1,0 +1,43 @@
+<div class="terms">
+  <div class="term">
+    <div class="term-hd"><span class="def">链表</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：用指针把一组结点按逻辑顺序串起来的线性表。</div>
+    <div class="sym">符号：<span class="fml">$p \to \text{next}$</span>（指针域）</div>
+    <div class="plain">通俗：用绳子把散放的元素串起来。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">结点</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：含数据域与指针域的存储单元。</div>
+    <div class="sym">符号：<span class="fml">$p, s, q$</span></div>
+    <div class="plain">通俗：一个装数据的格子加一根指向下家的绳子。</div>
+  </div>
+</div>
+<p><strong>概念联系</strong>：链表靠结点的指针域找下一个元素，改链只需改指针、不必搬数据；但要先连后断，否则原后继会丢。</p>
+<p><strong>必记</strong>：</p>
+<ol class="memlist">
+  <li><span class="mem-tag">思路</span>改链口诀「先连后断」：先让新结点接上后继，再让前驱指向新结点。</li>
+  <li><span class="mem-tag">模板</span>在 <span class="fml">$p$</span> 之后插入 <span class="fml">$s$</span>：<span class="fml">$s\to\text{next} = p\to\text{next};\ p\to\text{next} = s;$</span></li>
+</ol>
+<div class="past-q">
+  <div class="pq-src">真题 · 2024 期末 A 卷 · 简答（示例）</div>
+  <p class="pq-q">删除 p 的后继结点 q，需要哪两条核心语句？</p>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：</span></p><p>解析：<code>q = p-&gt;next; p-&gt;next = q-&gt;next;</code> 最后 <code>free(q);</code>。先保存 q 再改链，否则找不到要释放的结点。</p></div></details></div>
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q1</span><span class="badge soft">选择</span> 在 p 结点之后插入 s 结点，正确的语句顺序是？</div>
+  <ol class="q-opts" data-answer="A">
+    <li><code>s-&gt;next = p-&gt;next; p-&gt;next = s;</code></li>
+    <li><code>p-&gt;next = s; s-&gt;next = p-&gt;next;</code></li>
+    <li><code>s-&gt;next = p; p-&gt;next = s;</code></li>
+    <li><code>p-&gt;next = s-&gt;next; s-&gt;next = p;</code></li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：A</span></p><p>解析：先让 s 接上 p 原来的后继，再让 p 指向 s；反过来会丢失 p 原来的后继。</p></div></details>
+</div>
+
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q2</span><span class="badge soft">判断</span> 在链表插入操作中，改指针顺序写错可能导致后续结点整条丢失（断链）。</div>
+  <ol class="q-opts" data-answer="A">
+    <li>正确</li>
+    <li>错误</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：正确</span></p><p>解析：若先用 $p\to\text{next}$ 指向新结点而没有先保存原后继地址，原后继及其后的所有结点就再也找不到了。</p></div></details>
+</div>

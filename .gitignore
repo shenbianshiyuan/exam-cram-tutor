@@ -1,0 +1,31 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+*.swp
+*~
+.vscode/
+.idea/
+
+# Local working files (never publish)
+.workbuddy/
+.history/
+.ect-rewrite/
+.ect-bridge.json
+auth-session.json
+*.genie
+*.tmp
+~$*
+questions-*.json
+
+# Built tutorial HTML is generated from src/ on demand, never committed.
+# README uses docs/preview.png to show the look; examples/src/ is the source of truth.
+examples/*.html
+*-期末速成教程.html

@@ -1,0 +1,40 @@
+<div class="terms">
+  <div class="term">
+    <div class="term-hd"><span class="def">顺序表</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：用一块连续内存依次存放元素的线性表。</div>
+    <div class="sym">符号：<span class="fml">$a[i]$</span>（<span class="fml">$n$</span> 为表长）</div>
+    <div class="plain">通俗：连续内存挨个儿放元素。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">随机访问</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：按下标直接算出地址取元素。</div>
+    <div class="sym">符号：<span class="fml">$O(1)$</span></div>
+    <div class="plain">通俗：按下标一步直接取到。</div>
+  </div>
+</div>
+<p><strong>概念联系</strong>：顺序表地址连续，所以能随机访问；也正因连续，插入删除必须把后面的元素整体搬家，平均移动量与 <span class="fml">$n$</span> 成正比。</p>
+<p><strong>必记</strong>：</p>
+<ol class="memlist">
+  <li><span class="mem-tag">公式</span>随机访问 <span class="fml">$O(1)$</span>。</li>
+  <li><span class="mem-tag">公式</span>第 <span class="fml">$i$</span> 个位置插入后移 <span class="fml">$n-i+1$</span> 个元素，共 <span class="fml">$n+1$</span> 个位置，平均 <span class="fml">$\frac{n}{2}$</span> 个，即 <span class="fml">$O(n)$</span>。</li>
+  <li><span class="mem-tag">公式</span>删除第 <span class="fml">$i$</span> 个元素前移 <span class="fml">$n-i$</span> 个元素。</li>
+  <li><span class="mem-tag">思路</span>只数「移动元素个数」，不把随后的赋值再算一份；平均 <span class="fml">$n/2$</span> 个即 <span class="fml">$O(n)$</span>。</li>
+</ol>
+<div class="past-q">
+  <div class="pq-src">真题 · 2023 期末 A 卷 · 填空（示例）</div>
+  <p class="pq-q">长度为 n 的顺序表，删除第 i 个元素需前移____个元素。</p>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：n - i</span></p><p>解析：第 i+1 到第 n 个元素前移一位，共 n − i 个；平均移动 n/2 个，O(n)。</p></div></details></div>
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q1</span><span class="badge soft">填空</span> 长度为 n 的顺序表在表头插入一个元素，需后移____个元素。</div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：n</span></p><p>解析：表头之后原有 $n$ 个元素都要后移一位腾出位置，所以移动 $n$ 个元素（即后移 $n-1+1=n$ 个）。</p></div></details>
+</div>
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q2</span><span class="badge soft">选择</span> 顺序表插入的平均时间复杂度是？</div>
+  <ol class="q-opts" data-answer="C">
+    <li>O(1)</li>
+    <li>O(log n)</li>
+    <li>O(n)</li>
+    <li>O(n<sup>2</sup>)</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(n)</span></p><p>解析：平均移动 n/2 个元素；顺序表靠整体搬家腾位置，所以是 O(n) 而不是 O(1)。</p></div></details>
+</div>

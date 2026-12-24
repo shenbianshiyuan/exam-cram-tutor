@@ -1,0 +1,27 @@
+<div class="terms">
+  <div class="term">
+    <div class="term-hd"><span class="def">递归式</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：用规模更小的同类问题表示原问题代价的等式。</div>
+    <div class="sym">符号：<span class="fml">$T(n) = 2T\left(\frac{n}{2}\right) + O(n)$</span></div>
+    <div class="plain">通俗：把大问题拆成小问题来算。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">展开法</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：逐层代入递归式，把各层代价相加求总代价。</div>
+    <div class="sym">符号：总代价 <span class="fml">$=$</span> 每层代价 <span class="fml">$\times$</span> 层数</div>
+    <div class="plain">通俗：一层层摊开再加总。</div>
+  </div>
+</div>
+<p><strong>概念联系</strong>：对递归式反复展开，每层代价相加、同量级项合并，只留最高阶——和「留量级、删常数」是同一套口径。</p>
+<p><strong>必记</strong>：</p>
+<ol class="memlist">
+  <li><span class="mem-tag">公式</span><div class="formula fml">$$T(n) = 2T\left(\frac{n}{2}\right) + O(n) \;\Rightarrow\; T(n) = O(n\log n)$$<span class="formula-note">每层合并代价 <span class="fml">$O(n)$</span>，共 <span class="fml">$\log n$</span> 层</span></div></li>
+  <li><span class="mem-tag">公式</span><span class="fml">$T(n) = T(n-1) + n = \frac{n(n+1)}{2} = O(n^2)$</span>（<span class="fml">$n=100$</span> 时 5050，<span class="fml">$n=200$</span> 时 20100）。</li>
+  <li><span class="mem-tag">思路</span>展开后系数与低阶项被高阶吸收，如 <span class="fml">$0.5n^2 + 0.5n$</span> 写作 <span class="fml">$O(n^2)$</span>。</li>
+</ol>
+<div class="past-q"><div class="pq-src">真题 · 2022 期末 A 卷 · 计算（示例）</div><p class="pq-q">T(n) = T(n - 1) + n，T(1) = 1，求时间复杂度。</p><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(n<sup>2</sup>)</span></p><p>解析：展开：n + (n−1) + … + 1 = n(n+1)/2 → 取最高阶 O(n<sup>2</sup>)。</p><p><strong>采分点</strong>：展开 → 求和 → 取最高阶。</p></div></details></div><div class="quiz-item"><div class="quiz-q"><span class="qn">Q1</span><span class="badge warm">计算</span> T(n)=2T(n/2)+n，T(1)=1，求时间复杂度。</div><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(n log n)</span></p><p>解析：展开得 n + n + … 共 log n 层。</p></div></details></div>
+
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q2</span><span class="badge soft">计算</span> 递归式 $T(n) = T(n/2) + 1$（$T(1)=1$，$n$ 为 $2$ 的幂）的时间复杂度是多少？</div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：$O(\log n)$</span></p><p>解析：每次规模减半，递归层数为 $\log_2 n$ 层，每层只做常数 $O(1)$ 次额外工作，总代价为 $\Theta(\log n)$，即 $O(\log n)$。</p></div></details>
+</div>

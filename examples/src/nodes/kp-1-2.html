@@ -1,0 +1,34 @@
+<div class="terms">
+  <div class="term">
+    <div class="term-hd"><span class="def">时间复杂度</span></div>
+    <div class="quote usage">教材 1.2 节上下文用法：度量算法运行时间随问题规模 <span class="fml">$n$</span> 增长的趋势。</div>
+    <div class="sym">符号：<span class="fml">$T(n) = O(f(n))$</span>（<span class="fml">$n$</span> 为输入规模，<span class="fml">$T(n)$</span> 为基本操作次数）</div>
+    <div class="plain">通俗：只管步数随规模涨得多快。例：同样的排序算法，100 个元素和 10000 个元素比的正是这种增长趋势，而不是具体跑了几毫秒。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">基本操作</span></div>
+    <div class="quote usage">教材 1.2 节上下文用法：内层循环里执行次数最多的那条语句。</div>
+    <div class="sym">符号：无</div>
+    <div class="plain">通俗：数它就能代表总步数。例：嵌套循环里的 <code>x++</code> 通常就是基本操作，外层判断和初始化只执行有限次，不影响最高阶。</div>
+  </div>
+</div>
+<p><strong>概念联系</strong>：先找到执行最频繁的「基本操作」数出 <span class="fml">$T(n)$</span>，再取最高阶、去掉系数与低阶项，就得到时间复杂度；所以常数项与系数不影响量级。注意时间复杂度不是程序运行的真实秒数，因为秒数还受机器速度、编译器和语言影响，而增长阶只反映算法本身的效率。</p>
+<p><strong>必记</strong>：</p>
+<ol class="memlist">
+  <li><span class="mem-tag">公式</span><div class="theorem"><span class="fml">$T(n) = O(f(n))$</span> 指存在常数 <span class="fml">$c &gt; 0$</span>、<span class="fml">$n_0$</span>，当 <span class="fml">$n \geq n_0$</span> 时 <span class="fml">$T(n) \leq c \cdot f(n)$</span>。<details class="proof"><summary>证明</summary><div class="proof-body"><p>以 <span class="fml">$T(n)=3n+5$</span> 为例，取 <span class="fml">$f(n)=n$</span>、<span class="fml">$c=4$</span>、<span class="fml">$n_0=5$</span>：当 <span class="fml">$n\geq 5$</span> 时 <span class="fml">$3n+5 \leq 3n+n = 4n$</span>，满足定义，故 <span class="fml">$T(n)=O(n)$</span>。一般地，最高阶项主导增长，低阶项与常数被 <span class="fml">$c\cdot f(n)$</span> 吸收。</p></div></details></div></li>
+  <li><span class="mem-tag">公式</span><span class="fml">$O(3n + 5) = O(n)$</span>（只留最高阶，去掉系数与低阶项）。</li>
+  <li><span class="mem-tag">思路</span>三步：找循环 / 递归 → 数基本操作 → 取最高阶写 <span class="fml">$O(\cdot)$</span>。</li>
+  <li><span class="mem-tag">思路</span>常见错：系数未去掉（写成 <span class="fml">$O(3n)$</span>）；循环次数与 <span class="fml">$n$</span> 无关仍写 <span class="fml">$O(n)$</span>。</li>
+</ol>
+<div class="past-q"><div class="pq-src">真题 · 2024 期末 A 卷 · 计算（示例）</div><p class="pq-q">求下面代码的时间复杂度：<code>for (i = 1; i &lt;= n; i = i * 2) x++;</code></p><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(log n)</span></p><p>解析：i 每次翻倍：1, 2, 4, … 到 n 约 log<sub>2</sub>n 次。</p><p><strong>采分点</strong>：写出「每次翻倍」→ 次数 log<sub>2</sub>n → 去底数写 O(log n)。</p></div></details></div><div class="quiz-item"><div class="quiz-q"><span class="qn">Q1</span><span class="badge soft">计算</span> 下面代码的时间复杂度：<code>for(i=0;i&lt;n;i++) for(j=0;j&lt;n;j++) a[i][j]=0;</code></div><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(n<sup>2</sup>)</span></p><p>解析：两层循环各执行 $n$ 次 → 总次数 n×n=n<sup>2</sup> → 取最高阶 O(n<sup>2</sup>)。</p></div></details></div><div class="quiz-item"><div class="quiz-q"><span class="qn">Q2</span><span class="badge warm">变式</span> 只改一个条件：若内层改成 <code>for(j=0;j&lt;i;j++)</code>，复杂度是多少？</div><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(n<sup>2</sup>)</span></p><p>解析：内层次数 1+2+…+n = n(n+1)/2，仍是 n<sup>2</sup> 阶（系数 1/2 忽略）。</p></div></details></div>
+
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q3</span><span class="badge soft">选择</span> 循环 <code>for (i = 1; i &lt; n; i *= 2)</code> 的时间复杂度是？</div>
+  <ol class="q-opts" data-answer="B">
+    <li>$O(n)$</li>
+    <li>$O(\log n)$</li>
+    <li>$O(n\log n)$</li>
+    <li>$O(1)$</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：B</span></p><p>解析：$i$ 从 $1$ 开始每次翻倍，执行 $k$ 次后 $i=2^k \lt n$，故 $k \approx \log_2 n$，时间复杂度为 $O(\log n)$。</p></div></details>
+</div>

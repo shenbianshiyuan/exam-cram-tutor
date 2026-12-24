@@ -1,0 +1,44 @@
+<div class="terms">
+  <div class="term">
+    <div class="term-hd"><span class="def">大 O 记号</span></div>
+    <div class="quote usage">教材 1.2 节上下文用法：描述函数增长上界的渐近记号。</div>
+    <div class="sym">符号：<span class="fml">$O(f(n))$</span></div>
+    <div class="plain">通俗：增长不会超过这个量级。例：说一句「这本书不超过 500 页」，500 页就是上界；实际 320 页同样满足不超过 500 页。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">Ω 记号</span></div>
+    <div class="quote usage">教材 1.2 节上下文用法：描述函数增长下界的渐近记号。</div>
+    <div class="sym">符号：<span class="fml">$\Omega(f(n))$</span></div>
+    <div class="plain">通俗：增长至少有这么快。例：说「这次考试至少准备了 10 小时」，10 小时是下界，实际准备 15 小时也符合这个说法。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">Θ 记号</span></div>
+    <div class="quote usage">教材 1.2 节上下文用法：上下界同阶，增长恰好是该量级。</div>
+    <div class="sym">符号：<span class="fml">$\Theta(f(n))$</span></div>
+    <div class="plain">通俗：不多不少正好这个量级。例：既不高于 10 小时、也不低于 10 小时（允许乘一个固定倍数），就卡死在同一个量级里。</div>
+  </div>
+</div>
+<p><strong>概念联系</strong>：三个记号给函数「划上下界」：<span class="fml">$O$</span> 管上界、<span class="fml">$\Omega$</span> 管下界，二者同阶就是 <span class="fml">$\Theta$</span>；考试说「时间复杂度」默认指 <span class="fml">$O$</span>（上界），所以答题时一般写最紧的那个上界，不要把松上界当成唯一答案。</p>
+<p><strong>必记</strong>：</p>
+<ol class="memlist">
+  <li><span class="mem-tag">公式</span><span class="fml">$O(f(n))$</span>：上界，存在常数 <span class="fml">$c, n_0$</span> 使 <span class="fml">$n \geq n_0$</span> 时 <span class="fml">$T(n) \leq c f(n)$</span>。</li>
+  <li><span class="mem-tag">公式</span><span class="fml">$\Omega(f(n))$</span>：下界，不等式方向反过来，即 <span class="fml">$T(n) \geq c f(n)$</span>，常数 <span class="fml">$c &gt; 0$</span> 必须存在。</li>
+  <li><span class="mem-tag">公式</span><span class="fml">$\Theta(f(n))$</span>：上下界同阶，充要条件是同时属于 <span class="fml">$O(f(n))$</span> 与 <span class="fml">$\Omega(f(n))$</span>。</li>
+</ol>
+<div class="past-q"><div class="pq-src">真题 · 2024 期末 A 卷第 2 题 · 判断（示例）</div><p class="pq-q">若 T(n) = O(f(n)) 且 T(n) = Ω(f(n))，则 T(n) = Θ(f(n))。</p><ol class="q-opts" data-answer="A" role="group" aria-label="选项"><li role="radio" aria-checked="false" tabindex="0">正确</li><li role="radio" aria-checked="false" tabindex="0">错误</li></ol><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：正确</span></p><p>解析：O 给出上界、Ω 给出下界，上下界同阶就是 Θ。</p><p><strong>采分点</strong>：判断「存在常数」；上界方向别写反。</p></div></details></div><div class="quiz-item"><div class="quiz-q"><span class="qn">Q1</span><span class="badge soft">选择</span> 关于 O 记号，正确的是？</div><ol class="q-opts" data-answer="B" role="group" aria-label="选项"><li role="radio" aria-checked="false" tabindex="0">O 记号描述的是渐近下界</li><li role="radio" aria-checked="false" tabindex="0">O 记号描述的是渐近上界</li><li role="radio" aria-checked="false" tabindex="0">O 记号要求上下界同阶</li><li role="radio" aria-checked="false" tabindex="0">O 记号就是算法执行的精确次数</li></ol><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：B</span></p><p>解析：O 描述渐近上界；只要有常数 c 与 n<sub>0</sub> 使 T(n) ≤ c·f(n) 即可。</p></div></details></div><div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q2</span><span class="badge soft">判断</span> 若 $T(n)$ 既属于 $O(f(n))$ 又属于 $\Omega(f(n))$，则 $T(n) = \Theta(f(n))$。</div>
+  <ol class="q-opts" data-answer="A">
+    <li>正确</li>
+    <li>错误</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：正确</span></p><p>解析：同一函数对同一个 $f(n)$ 既有上界 $O$ 又有下界 $\Omega$，上下界同阶即构成 $\Theta(f(n))$。</p></div></details>
+</div>
+
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q3</span><span class="badge soft">判断</span> 若 $T(n) = O(n)$，则 $T(n) = O(n^2)$ 也一定成立。</div>
+  <ol class="q-opts" data-answer="A">
+    <li>正确</li>
+    <li>错误</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：正确</span></p><p>解析：$O$ 只要求存在某个上界常数 $c$ 与 $n_0$；比 $n$ 更高阶的 $n^2$ 同样可以作为它的上界，只是通常写最紧的那个上界。</p></div></details>
+</div>

@@ -1,0 +1,29 @@
+<h2>第 1 章 · 复杂度分析</h2>
+<div class="fc-grid">
+  <div class="fc" data-kp="kp-1-1"><div class="fc-q">算法 vs 程序，一句话区别？</div><div class="fc-a">算法是解决问题的步骤，有穷、确定、可行；程序是算法在具体语言里的实现。</div></div>
+  <div class="fc" data-kp="kp-1-2"><div class="fc-q">求时间复杂度是哪三步？</div><div class="fc-a">找循环 / 递归 → 数基本操作次数 T(n) → 取最高阶并去系数写 O(·)。</div></div>
+  <div class="fc" data-kp="kp-1-2"><div class="fc-q">i 每次翻倍的循环执行多少次？</div><div class="fc-a">从 1 开始每次乘 2，约 log<sub>2</sub>n 次，复杂度 O(log n)。</div></div>
+  <div class="fc" data-kp="kp-1-2-1"><div class="fc-q">O、Ω、Θ 分别管什么？</div><div class="fc-a">O 管上界，Ω 管下界；同一函数对同一 f(n) 同时满足 O 与 Ω 就是 Θ。</div></div>
+  <div class="fc" data-kp="kp-1-2-1-1"><div class="fc-q">复杂度阶从小到大怎么排？</div><div class="fc-a">O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n<sup>2</sup>) &lt; O(2<sup>n</sup>)。</div></div>
+  <div class="fc" data-kp="kp-1-2-2"><div class="fc-q">递归式 T(n)=2T(n/2)+n 的量级？</div><div class="fc-a">展开两层是 4T(n/4)+2n，求和为 n·log<sub>2</sub>n，复杂度 O(n log n)。</div></div>
+</div>
+
+<h2>第 2 章 · 线性表</h2>
+<div class="fc-grid">
+  <div class="fc" data-kp="kp-2-1"><div class="fc-q">顺序表插入的平均移动次数？</div><div class="fc-a">约 n/2 次，时间复杂度 O(n)；在第 i 位插入需后移 n−i+1 个。</div></div>
+  <div class="fc" data-kp="kp-2-1"><div class="fc-q">顺序表为什么能 O(1) 随机访问？</div><div class="fc-a">内存连续，首地址加下标偏移直接定位，与表长 n 无关。</div></div>
+  <div class="fc" data-kp="kp-2-2"><div class="fc-q">顺序表和链表怎么选？</div><div class="fc-a">频繁按下标查选顺序表；频繁在中间插删、事先不知长度选链表。</div></div>
+  <div class="fc" data-kp="kp-2-2"><div class="fc-q">单链表查找前驱为什么要从头走？</div><div class="fc-a">结点只存后继指针，没有指向前驱的指针，只能从头顺着 next 找。</div></div>
+  <div class="fc" data-kp="kp-2-2-1"><div class="fc-q">单链表插入两步改链的顺序？</div><div class="fc-a">先 s-&gt;next = p-&gt;next，再 p-&gt;next = s。先连后断，别先丢后继。</div></div>
+  <div class="fc" data-kp="kp-2-2-1"><div class="fc-q">删除 p 的后继并释放内存怎么写？</div><div class="fc-a">q = p-&gt;next; p-&gt;next = q-&gt;next; free(q); 先摘除断链再释放。</div></div>
+</div>
+
+<h2>公式与结论表</h2>
+<table>
+  <thead><tr><th>结论</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td>顺序表插入</td><td>平均移动 n/2 个元素，O(n)</td></tr>
+    <tr><td>单链表插入（已知前驱）</td><td>O(1)，改 2 个指针</td></tr>
+    <tr><td>常见阶</td><td>O(1) &lt; O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n<sup>2</sup>) &lt; O(2<sup>n</sup>)</td></tr>
+  </tbody>
+</table>

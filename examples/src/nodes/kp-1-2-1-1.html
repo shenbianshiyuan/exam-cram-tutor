@@ -1,0 +1,32 @@
+<div class="terms">
+  <div class="term">
+    <div class="term-hd"><span class="def">复杂度阶</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：去掉常数与系数后，按 <span class="fml">$n$</span> 增大时的增长速度排出的量级。</div>
+    <div class="sym">符号：<span class="fml">$O(1),\ O(\log n),\ \ldots,\ O(n!)$</span></div>
+    <div class="plain">通俗：只看谁涨得更快。</div>
+  </div>
+  <div class="term">
+    <div class="term-hd"><span class="def">指数阶</span></div>
+    <div class="quote usage">上下文用法（示例虚构教材未单列定义）：形如 <span class="fml">$O(2^n)$</span> 的增长量级。</div>
+    <div class="sym">符号：<span class="fml">$O(a^n),\ a&gt;1$</span></div>
+    <div class="plain">通俗：规模加一点就翻倍。</div>
+  </div>
+</div>
+<p><strong>概念联系</strong>：同阶内删常数不改变高低；排序时先抓两端（对数阶最小、指数与阶乘最大），再记牢中间 <span class="fml">$n\log n &lt; n^2$</span>。</p>
+<p><strong>必记</strong>：</p>
+<ol class="memlist">
+  <li><span class="mem-tag">公式</span><div class="formula fml">$$O(1) &lt; O(\log n) &lt; O(n) &lt; O(n\log n) &lt; O(n^2) &lt; O(2^n) &lt; O(n!)$$<span class="formula-note">增长速度从小到大</span></div></li>
+  <li><span class="mem-tag">思路</span>用数字感受：<span class="fml">$n=1000$</span> 时 <span class="fml">$3n+5 \approx 3\times 10^3$</span>，而 <span class="fml">$2^n$</span> 已远超任何多项式。</li>
+</ol>
+<div class="past-q"><div class="pq-src">真题 · 2023 期末 B 卷 · 选择（示例）</div><p class="pq-q">下列函数中，渐近增长最快的是（ ）</p><ol class="q-opts" data-answer="C" role="group" aria-label="选项"><li role="radio" aria-checked="false" tabindex="0">O(n log n)</li><li role="radio" aria-checked="false" tabindex="0">O(n<sup>2</sup>)</li><li role="radio" aria-checked="false" tabindex="0">O(2<sup>n</sup>)</li><li role="radio" aria-checked="false" tabindex="0">O(n)</li></ol><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：C</span></p><p>解析：指数阶 O(2<sup>n</sup>) 比任何多项式都快；O(n<sup>2</sup>) 次之，O(n log n)、O(n) 更慢。</p></div></details></div><div class="quiz-item"><div class="quiz-q"><span class="qn">Q1</span><span class="badge soft">排序</span> 把 O(n log n)、O(n)、O(log n)、O(n<sup>2</sup>) 从小到大排。</div><details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(log n) &lt; O(n) &lt; O(n log n) &lt; O(n<sup>2</sup>)</span></p></div></details></div>
+
+<div class="quiz-item">
+  <div class="quiz-q"><span class="qn">Q2</span><span class="badge soft">选择</span> 下列时间复杂度中，随 $n$ 增大增长最快的是？</div>
+  <ol class="q-opts" data-answer="C">
+    <li>$O(n\log n)$</li>
+    <li>$O(n^2)$</li>
+    <li>$O(2^n)$</li>
+    <li>$O(n^3)$</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：C</span></p><p>解析：指数阶 $O(2^n)$ 高于任何多项式阶（包括 $n^3$ 与 $n^2$）以及对数线性阶 $n\log n$。</p></div></details>
+</div>

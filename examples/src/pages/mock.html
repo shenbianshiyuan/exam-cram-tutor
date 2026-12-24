@@ -1,0 +1,85 @@
+<h2>一、选择题（每题 5 分，共 20 分）</h2>
+<div class="quiz-item" data-kp="kp-1-1">
+  <div class="quiz-q"><span class="qn">1</span><span class="badge soft">选择</span> 一段代码 <code>while(1){ x++; }</code> 永远不会停止，下列说法正确的是？</div>
+  <ol class="q-opts" data-answer="B">
+    <li>它是算法，也是程序</li>
+    <li>它是程序，但不是算法</li>
+    <li>它是算法，但不是程序</li>
+    <li>既不是算法也不是程序</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：B</span></p><p>解析：这段代码用计算机语言写成、可被机器执行，是程序；但它不满足算法的「有穷性」，所以不是算法。</p></div></details>
+</div>
+<div class="quiz-item" data-kp="kp-1-2">
+  <div class="quiz-q"><span class="qn">2</span><span class="badge soft">选择</span> 下面代码的时间复杂度是？<code>for(i=1;i&lt;=n;i=i*2) for(j=1;j&lt;=n;j++) x++;</code></div>
+  <ol class="q-opts" data-answer="B">
+    <li>O(n)</li>
+    <li>O(n log n)</li>
+    <li>O(n<sup>2</sup>)</li>
+    <li>O(log n)</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：B</span></p><p>解析：外层 i 每次翻倍，执行约 log<sub>2</sub>n 次；内层每次执行 n 次。相乘 n&middot;log<sub>2</sub>n，忽略对数底数写 O(n log n)。</p></div></details>
+</div>
+<div class="quiz-item" data-kp="kp-2-1">
+  <div class="quiz-q"><span class="qn">3</span><span class="badge soft">选择</span> 长度为 n 的顺序表，在第 i 个位置插入一个元素（1 &le; i &le; n + 1），需要后移多少个元素？</div>
+  <ol class="q-opts" data-answer="B">
+    <li>n &minus; i</li>
+    <li>n &minus; i + 1</li>
+    <li>i</li>
+    <li>i &minus; 1</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：B</span></p><p>解析：从第 i 个到第 n 个元素都要后移一位，共 n &minus; i + 1 个（表尾 i = n+1 时后移 0 个，代入 n&minus;(n+1)+1=0 成立）。</p></div></details>
+</div>
+<div class="quiz-item" data-kp="kp-2-2">
+  <div class="quiz-q"><span class="qn">4</span><span class="badge soft">选择</span> 在单链表的结点 p 之后插入结点 s，若错误地先执行 <code>p-&gt;next = s;</code> 再执行 <code>s-&gt;next = p-&gt;next;</code>，后果是？</div>
+  <ol class="q-opts" data-answer="C">
+    <li>插入成功，顺序完全正常</li>
+    <li>链表长度减少 1</li>
+    <li>p 原来的后继丢失，且 s-&gt;next 指向 s 自身</li>
+    <li>代码无法通过编译</li>
+  </ol>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：C</span></p><p>解析：先改 p-&gt;next 后，原来的后继指针已经丢失；此时 p-&gt;next 就是 s，再赋给 s-&gt;next 就变成 s 指向自己，形成自环。正确顺序是「先连后断」：先 s-&gt;next = p-&gt;next，再 p-&gt;next = s。</p></div></details>
+</div>
+
+<h2>二、填空题（每题 5 分，共 20 分）</h2>
+<div class="quiz-item" data-kp="kp-1-2">
+  <div class="quiz-q"><span class="qn">5</span><span class="badge soft">填空</span> 下面代码的时间复杂度是____：<code>for(i=0;i&lt;n;i++) for(j=0;j&lt;2*n;j++) x++;</code></div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(n<sup>2</sup>)</span></p><p>解析：外层 n 次、内层 2n 次，共 2n<sup>2</sup> 次基本操作；系数 2 去掉，得 O(n<sup>2</sup>)。</p></div></details>
+</div>
+<div class="quiz-item" data-kp="kp-2-1">
+  <div class="quiz-q"><span class="qn">6</span><span class="badge soft">填空</span> 长度为 20 的顺序表删除第 6 个元素，需要前移____个元素。</div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：14</span></p><p>解析：删除第 i 个元素前移 n &minus; i 个，代入 n=20、i=6 得 20 &minus; 6 = 14。</p></div></details>
+</div>
+<div class="quiz-item" data-kp="kp-2-1">
+  <div class="quiz-q"><span class="qn">7</span><span class="badge soft">填空</span> 顺序表按下标随机访问某个元素的时间复杂度是____。</div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(1)</span></p><p>解析：顺序表内存连续，按下标直接寻址，与表长 n 无关，为 O(1)。</p></div></details>
+</div>
+<div class="quiz-item" data-kp="kp-2-2">
+  <div class="quiz-q"><span class="qn">8</span><span class="badge soft">填空</span> 单链表中删除 p 的后继结点时，核心语句为 <code>q = p-&gt;next; p-&gt;next = q-&gt;next;</code>，最后释放 q 的内存应写语句____。</div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：free(q);</span></p><p>解析：先通过 q 保存并摘除原后继结点，断链完成后再 free(q) 释放内存；若先 free(q) 再读 q-&gt;next 就会访问已释放内存。</p></div></details>
+</div>
+
+<h2>三、综合题（每题 20 分，共 60 分）</h2>
+<div class="quiz-item" data-kp="kp-1-2">
+  <div class="quiz-q"><span class="qn">9</span><span class="badge soft">综合</span> 求下面代码的时间复杂度，并写出求和过程说明理由：
+    <p><code>i = 1; while (i &lt; n) { i = i * 2; for (j = 0; j &lt; i; j++) x++; }</code></p>
+  </div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：O(n)</span></p><p>解析：外层 i 依次取 2, 4, 8, …（小于 n 的最后一项约为 n），内层次数等于当次的 i。内层基本操作总次数约为 2 + 4 + 8 + &hellip; + n（等比求和）。等比数列之和 &le; 2 倍最后一项，即总次数 &lt; 2n，所以是线性阶 O(n)，不是 O(n log n)。</p></div></details>
+</div>
+<div class="quiz-item" data-kp="kp-2-1">
+  <div class="quiz-q"><span class="qn">10</span><span class="badge soft">综合</span> 设顺序表长度为 n，插入位置 i 等概率取 1, 2, …, n+1：
+    <p>（1）写出在第 i 个位置插入时需后移的元素个数；</p>
+    <p>（2）推导平均移动次数；</p>
+    <p>（3）据此说明插入操作的时间复杂度。</p>
+  </div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：（1）n&minus;i+1；（2）n/2；（3）O(n)</span></p><p>解析：（1）第 i 到第 n 个元素都要后移一位，共 n &minus; i + 1 个。
+    （2）平均次数 = ((n + (n&minus;1) + &hellip; + 0) / (n+1)) = (n(n+1)/2) / (n+1) = n/2 个。
+    （3）移动量与 n 成正比，忽略常数系数 1/2 得 O(n)。</p></div></details>
+</div>
+<div class="quiz-item" data-kp="kp-2-2">
+  <div class="quiz-q"><span class="qn">11</span><span class="badge soft">综合</span> 在非空单链表的结点 p 之后插入已分配好的结点 s：
+    <p>（1）写出正确的插入语句；</p>
+    <p>（2）写完后若马上又想把刚插入的这个 s 删掉（只通过指针 p 操作，不新声明 q），写出删除并释放 s 的语句。</p>
+  </div>
+  <details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：（1）s-&gt;next = p-&gt;next; p-&gt;next = s; （2）p-&gt;next = s-&gt;next; free(s);</span></p><p>解析：（1）插入遵循「先连后断」：先让 s 接住 p 的后继，再让 p 指向 s。
+    （2）此时 s 就是 p 的后继，直接把 p-&gt;next 跨到 s-&gt;next（即 p-&gt;next = s-&gt;next），把 s 摘出链表后再 free(s) 释放；注意不可先写 free(s)。</p></div></details>
+</div>
