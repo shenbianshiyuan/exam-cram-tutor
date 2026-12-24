@@ -98,7 +98,7 @@ exam-cram-tutor/
 ├── LICENSE                   # MIT（本 skill 自身代码与文档）
 ├── THIRD_PARTY_NOTICES.md    # 内置 MathJax（Apache-2.0）第三方组件声明
 ├── LICENSES/Apache-2.0.txt   # 随包分发的 Apache-2.0 许可证原文
-├── .github/workflows/ci.yml  # GitHub Actions：Windows / Ubuntu / macOS × Python 3.9/3.12 回归测试
+├── .github/workflows/ci.yml  # GitHub Actions：Windows / Ubuntu / macOS × Python 3.11/3.13 + Ubuntu 22.04 Python 3.8 回归测试
 ├── references/
 │   ├── material-intake.md    # 材料盘点、置信度、联网检索、安全围栏
 │   ├── subject-type.md       # 学科分类判据 + 文 / 理两套写法

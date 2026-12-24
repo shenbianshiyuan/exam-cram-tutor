@@ -274,15 +274,15 @@ class SSOTAndDocConsistencyTests(unittest.TestCase):
                 dst.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(ROOT / rel, dst)
             chk = [sys.executable, "-B", str(root / "scripts" / "sync_rules.py"), "--check"]
-            self.assertEqual(subprocess.run(chk, capture_output=True, text=True).returncode, 0)
+            self.assertEqual(subprocess.run(chk, capture_output=True, text=True, encoding="utf-8").returncode, 0)
             sp = root / "SKILL.md"
             txt = sp.read_text(encoding="utf-8").replace("模拟卷页 `pages/mock.html`", "被篡改的模拟卷页", 1)
             sp.write_text(txt, encoding="utf-8")
-            self.assertEqual(subprocess.run(chk, capture_output=True, text=True).returncode, 1)
+            self.assertEqual(subprocess.run(chk, capture_output=True, text=True, encoding="utf-8").returncode, 1)
             fix = subprocess.run([sys.executable, "-B", str(root / "scripts" / "sync_rules.py")],
                                  capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(fix.returncode, 0, fix.stderr)
-            self.assertEqual(subprocess.run(chk, capture_output=True, text=True).returncode, 0)
+            self.assertEqual(subprocess.run(chk, capture_output=True, text=True, encoding="utf-8").returncode, 0)
 
     def test_html_components_samples_avoid_deprecated_classes_and_inline_ans(self):
         txt = (ROOT / "references" / "html-components.md").read_text(encoding="utf-8")
@@ -330,6 +330,16 @@ class ReleaseReadinessTests(unittest.TestCase):
                 ast.parse(src, filename=p.name, feature_version=(3, 8))
             except SyntaxError as e:
                 self.fail("Python 3.8 syntax incompatible in %s: %s" % (p.name, e))
+
+    def test_cli_json_output_works_under_cp1252_locale_env(self):
+        import os, json
+        env = dict(os.environ, PYTHONIOENCODING="cp1252", PYTHONUTF8="0")
+        for script, args in [("install_skill.py", ["--list"]), ("tutor_bridge.py", ["--list-agents"])]:
+            r = subprocess.run([sys.executable, "-B", str(SCRIPTS / script)] + args,
+                               capture_output=True, text=True, encoding="utf-8", env=env, timeout=60)
+            self.assertEqual(r.returncode, 0, script + ": " + r.stderr)
+            data = json.loads(r.stdout)
+            self.assertTrue(data)
 
     def test_example_has_no_unfilled_placeholder_phrase(self):
         for p in (EXAMPLE_SRC / "nodes").glob("*.html"):

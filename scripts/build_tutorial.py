@@ -1472,6 +1472,13 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
 
 
 def main():
+    # Force UTF-8 console output on non-UTF-8 locales (e.g. English Windows cp1252).
+    for _s in (getattr(sys, "stdout", None), getattr(sys, "stderr", None)):
+        if _s is not None and hasattr(_s, "reconfigure"):
+            try:
+                _s.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     ap = argparse.ArgumentParser(description="Build the interactive exam-cram tutorial HTML.")
     ap.add_argument("--src", required=True, help="source directory containing outline.json")
     ap.add_argument("--out", default=None, help="output HTML path (default: next to src dir)")

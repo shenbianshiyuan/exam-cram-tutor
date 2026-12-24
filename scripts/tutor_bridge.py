@@ -1868,6 +1868,13 @@ def list_agents(profiles_file=None):
 
 
 def main():
+    # Force UTF-8 console output on non-UTF-8 locales (e.g. English Windows cp1252).
+    for _s in (getattr(sys, "stdout", None), getattr(sys, "stderr", None)):
+        if _s is not None and hasattr(_s, "reconfigure"):
+            try:
+                _s.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     ap = argparse.ArgumentParser(description="Local agent bridge: rewrite tutorial nodes on this machine and rebuild HTML.")
     ap.add_argument("--src", default=None, help="source directory containing outline.json")
     ap.add_argument("--out", default=None, help="output HTML path (default: next to src dir)")

@@ -61,6 +61,13 @@ def expected_texts():
 
 
 def main():
+    # Force UTF-8 console output on non-UTF-8 locales (e.g. English Windows cp1252).
+    for _s in (getattr(sys, "stdout", None), getattr(sys, "stderr", None)):
+        if _s is not None and hasattr(_s, "reconfigure"):
+            try:
+                _s.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     ap = argparse.ArgumentParser(description="Sync writing rules from writing-guide.md to SKILL.md and bridge prompt.")
     ap.add_argument("--check", action="store_true", help="do not write; exit 1 if any target is out of sync")
     args = ap.parse_args()

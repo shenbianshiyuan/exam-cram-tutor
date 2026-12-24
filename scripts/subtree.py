@@ -287,6 +287,13 @@ def print_tree(outline):
 
 
 def main():
+    # Force UTF-8 console output on non-UTF-8 locales (e.g. English Windows cp1252).
+    for _s in (getattr(sys, "stdout", None), getattr(sys, "stderr", None)):
+        if _s is not None and hasattr(_s, "reconfigure"):
+            try:
+                _s.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     force_utf8()
     ap = argparse.ArgumentParser(description="Print the rewrite scope of a knowledge point (node + N generations down).")
     ap.add_argument("--src", required=True, help="source directory containing outline.json")

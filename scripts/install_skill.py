@@ -233,6 +233,13 @@ def _resolve_dest_bases(targets, scope, project_dir, home, environ):
 
 
 def main():
+    # Force UTF-8 console output on non-UTF-8 locales (e.g. English Windows cp1252).
+    for _s in (getattr(sys, "stdout", None), getattr(sys, "stderr", None)):
+        if _s is not None and hasattr(_s, "reconfigure"):
+            try:
+                _s.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     ap = argparse.ArgumentParser(description="Install exam-cram-tutor into multiple coding-agent skill directories.")
     ap.add_argument("--targets", default="auto",
                     help="auto（自动检测）/ all / shared-agents / 逗号分隔目标（workbuddy,claude,codex,gemini,kimi,opencode,cursor,shared-agents）")

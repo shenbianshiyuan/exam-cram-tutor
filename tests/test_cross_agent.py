@@ -30,6 +30,10 @@ import agent_profiles as ap_reg  # noqa: E402
 # Stub executed via .cmd (Windows) or shebang (POSIX). argv[1] = fake kind, argv[2:] = CLI args.
 STUB_PY = r'''import json, os, pathlib, re, sys
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+
 kind = sys.argv[1]
 args = sys.argv[2:]
 
@@ -72,7 +76,7 @@ if log_file:
 
 stdin_data = ""
 if kind == "stdinbot" or os.environ.get("FAKE_CLI_READ_STDIN") == "1":
-    stdin_data = sys.stdin.read()
+    stdin_data = sys.stdin.buffer.read().decode("utf-8")
 
     prompt_txt = ""
 if kind == "stdinbot":

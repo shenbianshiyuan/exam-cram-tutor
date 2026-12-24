@@ -151,7 +151,15 @@ NOTES = {
 }
 
 
+import sys
 def main():
+    # Force UTF-8 console output on non-UTF-8 locales (e.g. English Windows cp1252).
+    for _s in (getattr(sys, "stdout", None), getattr(sys, "stderr", None)):
+        if _s is not None and hasattr(_s, "reconfigure"):
+            try:
+                _s.reconfigure(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
     ap = argparse.ArgumentParser(description="Initialize a tutorial source skeleton.")
     ap.add_argument("--dir", required=True, help="source directory to create (e.g. ./数据结构-期末速成/src)")
     ap.add_argument("--course", required=True, help="course name, e.g. 数据结构")

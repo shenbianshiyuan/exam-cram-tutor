@@ -184,7 +184,7 @@ class LoginAndEnvTests(unittest.TestCase):
                 for i, s in enumerate(concrete):
                     p = Path(td) / ("t%d.js" % i)
                     p.write_text(s, encoding="utf-8")
-                    r = subprocess.run(["node", "--check", str(p)], capture_output=True, text=True)
+                    r = subprocess.run(["node", "--check", str(p)], capture_output=True, text=True, encoding="utf-8", errors="replace")
                     self.assertEqual(r.returncode, 0, r.stderr)
 
 
