@@ -376,7 +376,9 @@ class ReleaseReadinessTests(unittest.TestCase):
     def test_no_personal_machine_paths_or_workflow_missing(self):
         wf = ROOT / ".github" / "workflows" / "ci.yml"
         self.assertTrue(wf.is_file(), "missing GitHub Actions workflow")
-        self.assertIn("ubuntu-latest", wf.read_text(encoding="utf-8"))
+        ci_txt = wf.read_text(encoding="utf-8")
+        self.assertIn("ubuntu-latest", ci_txt)
+        self.assertIn('        include:\n          - os: ubuntu-22.04\n            python-version: "3.8"', ci_txt)
         needle1 = "C:/Users/" + "huang"
         needle2 = "C:\\Users\\" + "huang"
         for folder in ("scripts", "references", "tests"):
