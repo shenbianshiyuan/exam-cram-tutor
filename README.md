@@ -55,7 +55,7 @@ npx skills add shenbianshiyuan/exam-cram-tutor -g -a claude-code -a codex -y
 
 **方式 B：自带跨 agent 安装脚本（纯 Python，无需 Node）**
 
-先把仓库 `git clone` 到任意位置，或直接下载 [Release 标准 ZIP 包](https://github.com/shenbianshiyuan/exam-cram-tutor/releases/download/v1.0.0/exam-cram-tutor-v1.0.0.zip) 解压（已预置 `exam-cram-tutor/` 顶层目录名；若手动下载 GitHub 自动打包的 Source code zip，解压后请把外层文件夹改名为 `exam-cram-tutor`），再在仓库目录里运行：
+先把仓库 `git clone` 到任意位置，或直接下载 [Release 标准 ZIP 包](https://github.com/shenbianshiyuan/exam-cram-tutor/releases/download/v1.0.1/exam-cram-tutor-v1.0.1.zip) 解压（已预置 `exam-cram-tutor/` 顶层目录名；若手动下载 GitHub 自动打包的 Source code zip，解压后请把外层文件夹改名为 `exam-cram-tutor`），再在仓库目录里运行：
 
 ```bash
 # 先预览自动检测到哪些本机 agent（不写盘）
