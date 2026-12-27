@@ -6,7 +6,7 @@
 
 > 把教材、课件和往年真题做成一本**单文件、离线可开、可交互**的期末速成 HTML 教程：按真题考频定重点 → 按知识依赖建知识树 → 逐节点写「知识点 → 真题讲解 → 自测题」→ 读到卡点当场提问，点「更新教材」就按你的疑问重写这一节和下面两代。
 
-一个通用 [Agent Skill](https://agentskills.io)（`SKILL.md` + `references/` + `scripts/` + `assets/`），不绑定特定平台：WorkBuddy / CodeBuddy、Claude Code、Codex、Gemini CLI、Kimi CLI、OpenCode、Cursor 以及其他能「读指令文件 + 读写本地文件 + 跑 Python 3（3.8+，纯标准库）」的 agent 都能装。生成与离线改教程**不需要**联网、账号或 API key；在线「更新教材」才调用你本机已登录的 agent CLI。
+一个通用 [Agent Skill](https://agentskills.io)（`SKILL.md` + `references/` + `scripts/` + `assets/`），不绑定特定平台：WorkBuddy / CodeBuddy、Claude Code、Codex、Gemini CLI、Kimi CLI、OpenCode、Cursor 以及其他能「读指令文件 + 读写本地文件 + 跑 Python 3（3.8+，纯标准库）」的 agent 都能装。正文构建与自测判分在本地运行，不需要模型 API key；生成的单文件 HTML 双击即可打开，公式首次渲染通过官方 CDN（MathJax 3.2.2 固定版本 + SRI 校验）联网加载，离线时正文、自测与解析仍可正常查看。在线「更新教材」会调用你本机已登录的 agent CLI，并在改写前先向你确认范围、保留你的沙箱与审批设置。
 
 > ### ✨ 让本机 agent 一句话帮你安装并配好桥接
 > 直接复制下面这段话发给你的本机 agent（把 `shenbianshiyuan` 换成 GitHub 用户名，或换成你的本地目录路径）：
@@ -35,7 +35,7 @@
 
 - **真题导向**：拆题 → 用脚本 `calc_weights.py` 算权重（`W = 0.6S + 0.4F`；外部卷分值 ×0.6 只折算分值占比 S、频次 F 不打折）→ 五星重要度；没传真题会**自动联网检索**公开卷（近 3 年 2–4 套），搜不到就如实降级并标注。
 - **先定学情再动笔（两道闸门分开把关）**：第 4 步最多 3 问——① 目标分（及格 / 中上 / 冲高分）② 知识背景 / 先修基础 ③ 时间与范围，**必须先问并拿到回答**（只有本次明确说「不用问学情 / 按默认学情」才免提问，用 `standard` 为主 + `mid` 默认，**第 6 步仍确认**；说「重做一版 / 从零生成」不算免问）。第 6 步把「知识树 + 五星 + 放弃清单 + 抢分路径」给你确认后才写正文，只有你明确说「直接生成 / 不用确认 / 直接出成品」才跳过确认。`mode`（速览 / 标准 / 加强）按基础定，及格只砍难点与拔高子段；侧栏「放弃清单」页**固定生成**，统一收 0 级了解与战略放弃点（不进正文、速记卡和模拟卷，它们只考保留节点）。
-- **三块式节点 + 四段式知识点**：每个知识点只写「知识点 → 真题及讲解（暖黄）→ 自测题（天蓝）」。知识点段按四段式：① 本节有新名词时逐块分行解释（源教材原话 → 符号定义 → 易懂解释：大白话点破后按需配一般例子或简洁内联图示；**零新名词可省略名词框**；教材未单列定义如实标注上下文用法、不伪造原话，同一概念全册只解释一次）→ ② 概念之间的联系（前置衔接融入此处）→ ③ 「必记」逐条标号换行（公式 / 定理 / 要点 / 思路，理科与文科标签词表各异）→ ④ 定理旁折叠「证明」按钮；定义 `.def` 靛蓝、公式 `.fml` 琥珀分色，LaTeX 离线矢量渲染，长定义按 `(a)(b)` 条款与句式分行不挤在一起。
+- **三块式节点 + 四段式知识点**：每个知识点只写「知识点 → 真题及讲解（暖黄）→ 自测题（天蓝）」。知识点段按四段式：① 本节有新名词时逐块分行解释（源教材原话 → 符号定义 → 易懂解释：大白话点破后按需配一般例子或简洁内联图示；**零新名词可省略名词框**；教材未单列定义如实标注上下文用法、不伪造原话，同一概念全册只解释一次）→ ② 概念之间的联系（前置衔接融入此处）→ ③ 「必记」逐条标号换行（公式 / 定理 / 要点 / 思路，理科与文科标签词表各异）→ ④ 定理旁折叠「证明」按钮；定义 `.def` 靛蓝、公式 `.fml` 琥珀分色，LaTeX 由 CDN 上的 MathJax 3.2.2 矢量渲染（带 SRI 校验），长定义按 `(a)(b)` 条款与句式分行不挤在一起。
 - **先作答、后看解析**：选择题点选提交自动判对错（答错只留一个「记到疑问本」按钮）；填空 / 简答 / 计算 / 算法设计只放一个「答案解析」按钮，想直接看就看。
 - **读不懂就当场问，当场进化**：每个节点旁「我有疑问」、右下角「✎ 提问」；疑问本里点「更新教材」，这一节连同下面两代一起重写，顶部出现「已按你的疑问重讲 · 维度 · 第 N 版」。
 - **一本书都在一个 HTML 里**：侧栏知识树（滚动跟随高亮）、掌握度进度条（看完 40 + 理解 30 + 自测 30）、知识树地图、抢分路径数轴、考频分析（参考试卷 + 分值环形图）、考前速记卡、放弃清单、**每章末尾「下一章 / 下一站」跳转按钮**、打印样式、深色模式，离线双击即开。
@@ -115,12 +115,10 @@ exam-cram-tutor/
 │   ├── sync_rules.py         # 把 writing-guide.md 规则区块同步到 SKILL.md 与桥接 prompt（--check 自检）
 │   ├── agent_profiles.py     # 跨 agent profile 配置表（CLI 参数、登录、宿主识别、Skill 目录 + 外部 JSON 合并）
 │   ├── install_skill.py      # 把本 skill 安装到多家 agent 的 Skill 目录 / 写引导块（覆盖前备份、幂等）
-│   ├── tutor_bridge.py       # 本机 127.0.0.1 桥接：页面「更新教材」交给本机 agent CLI 改 src 并重建（含 --preflight 预检）
-│   ├── web_login_codebuddy.py # WorkBuddy 内置 CodeBuddy CLI（无 TUI）的浏览器授权登录脚本
+│   ├── tutor_bridge.py       # 本机 127.0.0.1 桥接：页面「更新教材」经确认后交给本机 agent CLI 改 src 并重建（含 --preflight 预检）
 │   └── subtree.py            # 查知识树 / 输出某节点的重写范围
 ├── assets/
-│   ├── template.html         # HTML 外壳（CSS / JS / 侧栏 / 交互 / 打印 / 深色）
-│   └── mathjax-tex-svg.js    # 内置 MathJax 3.2.2（Apache-2.0）离线公式渲染器，构建时内联进 HTML（成品 HTML 约 2.3 MB）
+│   └── template.html         # HTML 外壳与交互（公式通过带 SRI 哈希的官方 CDN 标签加载 MathJax 3.2.2，不打包压缩 JS）
 ├── tests/
 │   ├── test_safety.py        # 安全网回归测试（留存校验、结构门禁、桥接回滚/超时/越权还原、登录分流）
 │   ├── test_spec_rules.py    # 口径裁决回归测试（权重折算、字数口径、SSOT 同步、硬错误退出码、外围页面规范）
@@ -164,9 +162,7 @@ HTML 疑问本「更新教材」
 1. **agent 自动跑预检**：构建 HTML 后运行 `tutor_bridge.py ... --preflight --probe-auth`（在系统临时目录做一次最小只读测试，不碰教程文件）。
 2. **需要权限时，生成阶段就弹窗问你**：若沙箱/权限策略拦截后台常驻、监听 127.0.0.1 端口或拉起子进程，会在生成阶段触发宿主 agent 的原生权限确认框——**你在生成时直接点「允许」**，而不是以后在 HTML 里才发现不能用。
 3. **agent 自动启动常驻桥接**：用宿主的后台任务机制（如 `run_in_background`）启动桥接（显式带当前宿主对应的 `--agent`），并把它重建好的 HTML 交给你。
-4. **若本机 agent 命令行还没登录，生成阶段当场处理**（各 agent 略有差异）：
-   - **Claude Code / Codex / 已登录的独立 CodeBuddy CLI**：你平时已经在终端登录用过的，凭据是通用的，预检直接通过 → **你零操作**。
-   - **WorkBuddy 内置 CodeBuddy CLI**：桌面端登录和独立命令行凭据不互通，预检会报 `auth_required`。此时 agent 会直接在后台替你运行桥接给的 `loginCmd`（即 `web_login_codebuddy.py --out .../auth-session.json`），把打印出的 `https://www.workbuddy.cn/login?...` 链接发给你——**你只需点开网页、在浏览器里点一次确认授权**，凭据会自动写入工作区的 `.ect-rewrite/auth-session.json`，以后自动续期，不用再登录、也不用敲任何终端命令。
+4. **若本机 agent 命令行还没登录，生成阶段当场告诉你**：预检若报 `auth_required`，agent 会把 `loginCmd` 给你，请你在自己的系统终端里运行并交互登录（如 `codex login`、或运行 `claude` / `codebuddy` / `gemini` 按提示登录）。桥接不会代替你写凭据文件；如果不想单独登录 CLI，也可以直接在当前宿主对话里按疑问改写教材。WorkBuddy 桌面端用户、Kimi 用户都可以直接在各自原生会话内使用本 skill，每次修改由宿主原生权限确认框征得你同意后执行。
 
 ### 3. 新用户手动接桥接（自己启动 / 重启桥接的步骤）
 
@@ -197,7 +193,7 @@ python scripts/tutor_bridge.py --src <src目录> --out <课程>-期末速成教�
 |---|---|
 | 桥接在线、授权齐全 | 在临时隔离副本调本机 agent CLI 改写 → 校验后合并允许范围内的改动节点回实时 `src/` → 按 `resolvedIds` 勾已解决疑问、升级改写的 `skim` 被问节点 → 更新 `revisions.json` 并重建 HTML → 页面自动刷新出绿色横幅。 |
 | 桥接没启动 / 连不上 | 弹窗给 `startCmd` 终端启动命令（一键复制）+「我已启动/已授权，继续更新」；若浏览器提示「本地网络访问」权限请允许。若桥接重启换了 token（403），页面会自动刷新加载新 token。 |
-| `auth_required`（未登录 / 401） | 弹窗给一键复制的 `loginCmd` 和登录步骤：内置 CodeBuddy 会给出 `web_login_codebuddy.py --out ...`（运行后自动弹浏览器授权，无 TUI 也不用输入 `/login`）；其他 CLI 给终端登录命令。完成后点「我已完成登录，重试更新」。 |
+| `auth_required`（未登录 / 401） | 弹窗给一键复制的 `loginCmd` 和登录步骤：请用户在自己的系统终端里运行该命令进入交互界面完成登录（如 `codebuddy`、`claude` 等进入后按提示或输入 `/login`）。完成后点「我已完成登录，重试更新」。 |
 | `permission_denied` / `agent_missing` / 超时 | 对应弹窗列出需授权的权限项或重启参数建议、日志路径 `src/.ect-rewrite/agent.log`，并带重试按钮。 |
 | 纯分享状态（`--no-bridge` 构建，或别人分享给你的单个 HTML 连不上原电脑桥接） | HTML 无 `__ECT_BRIDGE__` 时不弹窗，只在疑问本状态行提示「当前是分享状态：未接入本机 agent，无法更新教材」。 |
 
@@ -261,9 +257,6 @@ python scripts/tutor_bridge.py --src <src> --out <课程>-期末速成教程.htm
 # 生成/交付前预检（不启动常驻服务）：输出 JSON；加 --probe-auth 会在临时目录实测能否调通已登录的 agent
 python scripts/tutor_bridge.py --src <src> --out <课程>-期末速成教程.html --preflight --probe-auth
 
-# WorkBuddy 内置 CodeBuddy CLI 浏览器登录（自动弹网页确认授权，把凭据写到指定文件，无需 TUI）
-python scripts/web_login_codebuddy.py --out <src>/.ect-rewrite/auth-session.json
-
 # 生成只发给别人看的干净分享副本（不含 bridge、不保留本地桥接配置）
 python scripts/build_tutorial.py --src <src> --out <分享版.html> --no-bridge
 
@@ -273,7 +266,7 @@ python scripts/subtree.py --src <src> --tree
 ```
 
 - 脚本只用 Python 标准库（3.8+），Windows / macOS / Linux 通用；`python` 或 `python3` 均可。
-- 模板只引本地 HTML / CSS / JS，不引外部图片或 CDN；数学公式用 LaTeX 书写（行内 `$...$`、独立 `<div class="formula">$$...$$</div>`），由构建时内联的 MathJax `tex-svg`（Apache-2.0，文件位于 `assets/mathjax-tex-svg.js`）离线渲染成矢量 SVG，不依赖外部字体；定义包 `<span class="def">`、公式包 `<span class="fml">` 分色突出，颜色随 `outline.json.theme` 联动；不联网调模型，重写由本机桥接交给本机 agent 完成。
+- 模板不引外部图片、外部字体或其他第三方脚本；唯一外部资源是通过带 SRI 完整性哈希的标准 `<script src>` 标签从 jsDelivr 官方 CDN（`https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js`）加载固定版本 MathJax `3.2.2`（Apache-2.0，skill 包内不打包压缩 JS）把 LaTeX 公式渲染成矢量 SVG。首次渲染公式需联网；断网时正文、自测判分与解析仍可正常离线使用，公式位置显示 LaTeX 源码并提示联网刷新。定义包 `<span class="def">`、公式包 `<span class="fml">` 分色突出，颜色随 `outline.json.theme` 联动；页面不直接联网调模型，重写由本机桥接在你确认改写范围后交给本机 agent 完成（子进程继承父会话沙箱与审批、不带自动批准参数；也可在当前宿主对话里经原生确认修改）。
 
 ## 常见问题
 
@@ -281,11 +274,11 @@ python scripts/subtree.py --src <src> --tree
 
 **全是扫描版 PDF / 拍照怎么办？** agent 会先探测文本层；读不出会如实告诉你，请先把关键页转成文字 / Markdown 再继续，绝不猜内容。
 
-**要装什么依赖吗？** 不需要 Python 第三方库，只需要 Python 3.8+（纯标准库）和现代浏览器；想点「更新教材」自动重写时，本机还需有可调用的 agent 命令行（如 WorkBuddy 内置 CodeBuddy、Claude Code、Codex）并用 `tutor_bridge.py` 启动桥接。
+**要装什么依赖吗？** 不需要 Python 第三方库，只需要 Python 3.8+（纯标准库）和现代浏览器；公式渲染需要联网加载一次官方 CDN 的 MathJax 3.2.2（离线时正文和自测照常能用）。想点「更新教材」在线重写时，本机还需有可桥接的独立 agent 命令行（如已安装的 Claude Code、Codex、CodeBuddy CLI 等）并用 `tutor_bridge.py` 启动桥接；Kimi 或 WorkBuddy 桌面用户直接在各自原生会话里按疑问改写即可。
 
 **本机生成的教程为什么提示「分享状态」？** 只可能两种原因：HTML 是用不带桥接的方式生成的（或加 `--no-bridge` 生成的分享版），或桥接进程已经关闭。桥接运行期间会把连接信息记在 `src/.ect-bridge.json`，之后普通重建不会丢桥接；要给别人的分享件加 `--no-bridge` 即可。
 
-**为什么本机已登录 WorkBuddy，桥接调内置 CodeBuddy CLI 还是提示要登录？** 内置 CLI 用的是桌面账号外部链路认证（`account-scoped-external-link`），独立拉起的命令行子进程读不到桌面加密的登录态；而且它只打包了无界面内核（`codebuddy-lite-wb.mjs`），直接 `node bin/codebuddy` 会报找不到 `../dist/codebuddy`，进不去交互式 `/login`。所以弹窗里的登录命令（`loginCmd`）直接指向 `scripts/web_login_codebuddy.py --out .../auth-session.json`：运行它（或让 agent 在后台替你跑）会自动打开浏览器走官方授权，把凭据写到该工作区文件，桥接子进程通过 `CODEBUDDY_AUTH_FILE_PATH` 读取它。登录一次即可，之后自动续期；也可配置 `CODEBUDDY_AUTH_TOKEN` / `CODEBUDDY_API_KEY`。
+**桥接子进程会绕过我的权限审批吗？** 不会。桥接不传递任何自动批准或跳过权限确认的 CLI 参数，且子进程完整继承父会话的沙箱、审批和权限环境变量；改写前还会先确认改写范围。如果在非交互模式下子 CLI 因需要人工审批而拒绝写文件，桥接会返回 `permission_denied`，引导你回到当前宿主对话里，由宿主 agent 通过原生权限确认弹窗逐次征求你同意后修改。
 
 **把 HTML 发给别人，对方点「更新教材」能用吗？** 单个 HTML 文件不带 `src/` 源码、也不该消耗你的模型额度。分享时建议用 `python scripts/build_tutorial.py --src <src> --out <分享版.html> --no-bridge` 生成干净副本：对方看到的是只读的「分享状态」提示，不会弹你的本机路径。若你直接把带 `src/` 的目录发给别人，对方在自己电脑上启动桥接（`python scripts/tutor_bridge.py --src <src> ...`）后就能在他自己的电脑上更新他自己的副本。
 
@@ -305,10 +298,10 @@ python scripts/subtree.py --src <src> --tree
    `python scripts/tutor_bridge.py --src <src目录> --out <html路径> --preflight --probe-auth`
    （输出里的 `loginCmd` / `startCmd` 请自行确认是否需要保留本机路径后再贴出）。
 
-> **隐私提醒**：反馈或截图时**请勿粘贴** `.ect-rewrite/auth-session.json`、桥接 `token`（HTML 内 `__ECT_BRIDGE__` 中的长随机串）或你的 API Key；如果日志里带有这些字段，请打码后再发。
+> **隐私提醒**：反馈或截图时**请勿粘贴**桥接 `token`（HTML 内 `__ECT_BRIDGE__` 中的长随机串）或你的 API Key；如果日志里带有这些字段，请打码后再发。
 > 注意：HTML 页面里的「✎ 提问 / 我有疑问」是给**你那本教程的知识点内容**提疑问用的，不是本开源项目的反馈入口。
 
 ## 许可证与第三方组件
 
 - 本项目自身的代码、脚本与文档采用 [MIT License](LICENSE)。
-- 内置离线公式渲染器 **MathJax 3.2.2**（`assets/mathjax-tex-svg.js`）采用 **Apache License 2.0**，详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)。
+- 公式渲染器 **MathJax 3.2.2** 采用 **Apache License 2.0**，运行时从 jsDelivr CDN 固定版本地址加载（带 SRI 校验），本仓库不捆绑其代码文件；详见 [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) 与 [`LICENSES/Apache-2.0.txt`](LICENSES/Apache-2.0.txt)。

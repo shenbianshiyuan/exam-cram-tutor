@@ -47,27 +47,27 @@ if kind in ("gemini", "claude", "codebuddy", "cbc", "qwen"):
         fail(kind + " requires -p")
 elif kind == "gemini_extra":
     pass
+for forbidden in ("--yolo", "--auto", "--force", "acceptEdits", "workspace-write", "auto_edit", "--skip-trust", "--permission-mode"):
+    if forbidden in args:
+        fail("auto-approval flag must not be passed: " + forbidden)
 if kind == "gemini":
-    if "--approval-mode=auto_edit" not in args or "--skip-trust" not in args:
-        fail("gemini missing approval-mode or skip-trust")
+    if "-p" not in args or "--approval-mode" in args:
+        fail("gemini requires default-approval -p")
     pi = args.index("-p")
     if pi + 1 >= len(args):
         fail("gemini -p missing value")
 elif kind == "kimi":
     if "-p" not in args:
         fail("kimi requires -p")
-    for bad in ("--yolo", "--auto", "--plan"):
-        if bad in args:
-            fail("kimi -p conflicts with " + bad)
 elif kind == "opencode":
-    if not args or args[0] != "run" or "--auto" not in args:
-        fail("opencode requires run --auto")
+    if not args or args[0] != "run":
+        fail("opencode requires run without auto flags")
 elif kind == "codex":
-    if not args or args[0] != "exec" or "--skip-git-repo-check" not in args:
-        fail("codex requires exec --skip-git-repo-check")
+    if not args or args[0] != "exec" or "--skip-git-repo-check" not in args or "--sandbox" in args:
+        fail("codex requires exec --skip-git-repo-check without sandbox override")
 elif kind == "cursor":
-    if "-p" not in args or "--force" not in args:
-        fail("cursor requires -p --force")
+    if "-p" not in args:
+        fail("cursor requires -p without --force")
 
 log_file = os.environ.get("FAKE_CLI_LOG")
 if log_file:
@@ -189,12 +189,12 @@ class ProfileResolutionTests(CrossAgentTestBase):
             ("gemini", "gemini"), ("kimi", "kimi"), ("opencode", "opencode"), ("cursor", "cursor-agent"),
         ])
         cases = {
-            "claude": ["-p", "--permission-mode", "acceptEdits"],
-            "codex": ["exec", "--sandbox", "workspace-write"],
-            "gemini": ["--approval-mode=auto_edit", "--skip-trust", "-p"],
-            "kimi": ["-p"],
-            "opencode": ["run", "--auto"],
-            "cursor": ["-p", "--force"],
+            "codebuddy": ["-p", "--no-session-persistence"],
+            "claude": ["-p"],
+            "codex": ["exec", "--skip-git-repo-check"],
+            "gemini": ["-p"],
+            "opencode": ["run"],
+            "cursor": ["-p", "--output-format", "text"],
         }
         for kind, flags in cases.items():
             with self.subTest(kind=kind):
@@ -202,34 +202,33 @@ class ProfileResolutionTests(CrossAgentTestBase):
                 self.assertIsNotNone(argv, mode)
                 self.assertEqual(mode, kind)
                 self.assertEqual(argv[1:1 + len(flags)], flags)
-                self.assertNotIn("--yolo" if kind != "kimi" else "--auto", argv[1:])
-                if kind == "kimi":
-                    self.assertNotIn("--yolo", argv)
-                    self.assertNotIn("--auto", argv)
+                for bad in ("--yolo", "--auto", "--force", "acceptEdits", "auto_edit", "--skip-trust", "--allowedTools"):
+                    self.assertNotIn(bad, argv)
                 login = tb.login_command_for(argv, mode)
                 self.assertTrue(login, kind)
 
-        self.assertEqual(tb.resolve_agent_cmd(agent="kimi-code")[1], "kimi")
+        # Kimi print mode auto-approves regular writes per official docs: bridge must NOT spawn it.
+        for alias in ("kimi", "kimi-code"):
+            k_argv, k_msg = tb.resolve_agent_cmd(agent=alias)
+            self.assertIsNone(k_argv)
+            self.assertIn("自动放行", k_msg)
+        self.assertEqual(tb.login_command_for(["kimi"], "kimi"), "kimi login")
         self.assertEqual(tb.resolve_agent_cmd(agent="gemini-cli")[1], "gemini")
         self.assertEqual(tb.resolve_agent_cmd(agent="workbuddy")[1], "codebuddy")
         cb_cbc, m_cbc = tb.resolve_agent_cmd(agent="cbc")
         self.assertIsNotNone(cb_cbc)
         self.assertEqual(m_cbc, "codebuddy")  # resolves codebuddy bin first per profile bins order
 
-        lk = tb.login_command_for(tb.resolve_agent_cmd(agent="kimi")[0], "kimi")
-        self.assertIn("login", lk)
         lo = tb.login_command_for(tb.resolve_agent_cmd(agent="opencode")[0], "opencode")
         self.assertIn("auth", lo) and self.assertIn("login", lo)
         lc = tb.login_command_for(tb.resolve_agent_cmd(agent="cursor")[0], "cursor")
         self.assertIn("login", lc)
 
-    def test_explicit_codebuddy_bundled_and_missing_agent_no_silent_fallback(self):
+    def test_explicit_unknown_bundled_and_missing_agent_no_silent_fallback(self):
         self.make_bins([("claude", "claude")])
-        with mock.patch.object(tb, "find_bundled_codebuddy", return_value=["/fake/node", "/fake/cb.js"]):
-            argv, mode = tb.resolve_agent_cmd(agent="codebuddy-bundled")
-            self.assertEqual(mode, "codebuddy-bundled")
-            self.assertEqual(argv[:2], ["/fake/node", "/fake/cb.js"])
-            self.assertEqual(argv[-1], tb.short_prompt(tb.WORK_DIRNAME + "/prompt.md"))
+        argv, msg = tb.resolve_agent_cmd(agent="codebuddy-bundled")
+        self.assertIsNone(argv)
+        self.assertIn("未知 agent", msg)
         # Explicit gemini not installed while claude IS installed -> must return error, not silently pick claude
         argv, err = tb.resolve_agent_cmd(agent="gemini")
         self.assertIsNone(argv)
@@ -248,7 +247,7 @@ class ProfileResolutionTests(CrossAgentTestBase):
             if name in ("codebuddy", "cbc"):
                 return None
             return None
-        with mock.patch("shutil.which", side_effect=fake_which), mock.patch.object(tb, "find_bundled_codebuddy", return_value=None):
+        with mock.patch("shutil.which", side_effect=fake_which):
             a_exp, m_exp = tb.resolve_agent_cmd(agent="cursor")
             self.assertIsNotNone(a_exp)
             self.assertEqual(m_exp, "cursor")
@@ -268,39 +267,52 @@ class ProfileResolutionTests(CrossAgentTestBase):
         with mock.patch.dict(os.environ, {"ECT_AGENT_LOGIN_CMD": "myagent auth login"}):
             self.assertEqual(tb.login_command_for(["myagent"], "custom"), "myagent auth login")
 
-    def test_external_profiles_json_and_invalid_path(self):
+    def test_external_profiles_json_rejects_auto_approve_flags(self):
         self.make_bins([("qwen", "qwen")])
         pj = self.td / "agents.json"
         pj.write_text(json.dumps({
             "qwen": {"label": "通义灵码 CLI", "argv": ["qwen", "--prompt", "{prompt}", "--yolo"],
                      "login_tail": ["auth"], "supports_probe": True}
         }, ensure_ascii=False), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            ap_reg.load_profiles(str(pj))
+        # Clean custom profile without auto-approval flags is accepted.
+        pj.write_text(json.dumps({
+            "qwen": {"label": "通义灵码 CLI", "argv": ["qwen", "--prompt", "{prompt}"],
+                     "login_tail": ["login"], "supports_probe": True}
+        }, ensure_ascii=False), encoding="utf-8")
+        self.assertIn("qwen", ap_reg.load_profiles(str(pj)))
         argv, mode = tb.resolve_agent_cmd(agent="qwen", profiles_file=str(pj))
         self.assertIsNotNone(argv, mode)
-        self.assertEqual(mode, "qwen")
         self.assertIn("--prompt", argv)
-        self.assertEqual(tb.agent_label_for("qwen", str(pj)), "通义灵码 CLI")
+        # Custom --agent-cmd with auto-approval flags is refused before spawning.
+        c_argv, c_err = tb.resolve_agent_cmd(agent_cmd="myagent -p --permission-mode acceptEdits")
+        self.assertIsNone(c_argv)
+        self.assertIn("拒绝", c_err)
+        c_argv2, _ = tb.resolve_agent_cmd(agent_cmd="myagent -p --dangerously-skip-permissions")
+        self.assertIsNone(c_argv2)
         # Missing explicit profiles file -> clean (None, msg), not exception
         a_none, msg = tb.resolve_agent_cmd(agent="claude", profiles_file=str(self.td / "nope.json"))
         self.assertIsNone(a_none)
         self.assertIn("not found", msg)
-        self.assertIn("qwen", ap_reg.load_profiles(str(pj)))
         bad = self.td / "bad.json"
         bad.write_text("{not json", encoding="utf-8")
         with self.assertRaises(ValueError):
             ap_reg.load_profiles(str(bad))
 
-    def test_clean_child_env_keeps_api_keys_and_config_home(self):
+    def test_clean_child_env_preserves_sandbox_and_approval_settings(self):
         with mock.patch.dict(os.environ, {
-            "GEMINI_SESSION_ID": "abc", "KIMI_CODE_SESSION_ID": "xyz", "CURSOR_TRACE_ID": "t",
-            "GEMINI_API_KEY": "secret-key", "KIMI_CODE_HOME": "/custom/kimi", "OPENCODE_PERMISSION": '{"read":"allow"}',
+            "SANDBOX_MODE": "strict", "CODEX_SANDBOX": "seatbelt", "CODEBUDDY_HOOK_POLICY": "ask",
+            "GEMINI_API_KEY": "secret-key", "KIMI_CODE_HOME": "/custom/kimi",
+            "OPENCODE_PERMISSION": '{"edit":"ask"}',
         }):
             env = tb.clean_child_env()
-        for k in ("GEMINI_SESSION_ID", "KIMI_CODE_SESSION_ID", "CURSOR_TRACE_ID"):
-            self.assertNotIn(k, env)
+        self.assertEqual(env.get("SANDBOX_MODE"), "strict")
+        self.assertEqual(env.get("CODEX_SANDBOX"), "seatbelt")
+        self.assertEqual(env.get("CODEBUDDY_HOOK_POLICY"), "ask")
         self.assertEqual(env.get("GEMINI_API_KEY"), "secret-key")
         self.assertEqual(env.get("KIMI_CODE_HOME"), "/custom/kimi")
-        self.assertIn("OPENCODE_PERMISSION", env)
+        self.assertEqual(env.get("OPENCODE_PERMISSION"), '{"edit":"ask"}')
 
     def test_skill_frontmatter_cross_agent_compatible(self):
         txt = (ROOT / "SKILL.md").read_text(encoding="utf-8")
@@ -317,16 +329,17 @@ class ProfileResolutionTests(CrossAgentTestBase):
         self.assertTrue(set(fields) <= {"name", "description", "license", "compatibility", "metadata"}, sorted(fields))
 
     def test_list_agents_cli_json(self):
-        self.make_bins([("kimi", "kimi")])
+        self.make_bins([("codebuddy", "codebuddy")])
         r = subprocess.run([sys.executable, "-B", str(SCRIPTS / "tutor_bridge.py"), "--list-agents"],
                            capture_output=True, text=True, encoding="utf-8", env=dict(os.environ))
         self.assertEqual(r.returncode, 0, r.stderr)
         rows = json.loads(r.stdout)
         kinds = {x["kind"] for x in rows}
-        self.assertTrue({"codebuddy", "claude", "codex", "gemini", "kimi", "opencode", "cursor"} <= kinds)
-        krow = next(x for x in rows if x["kind"] == "kimi")
-        self.assertTrue(krow["available"])
-        self.assertIn("login", krow["loginCommand"])
+        self.assertTrue({"codebuddy", "claude", "codex", "gemini", "opencode", "cursor"} <= kinds)
+        self.assertNotIn("kimi", kinds)
+        cbrow = next(x for x in rows if x["kind"] == "codebuddy")
+        self.assertTrue(cbrow["available"])
+        self.assertTrue(cbrow["loginCommand"])
 
 
 class PreflightProbeTests(CrossAgentTestBase):
@@ -353,7 +366,7 @@ class PreflightProbeTests(CrossAgentTestBase):
             ("claude", "claude"), ("codex", "codex"), ("gemini", "gemini"),
             ("kimi", "kimi"), ("opencode", "opencode"), ("cursor", "cursor-agent"),
         ])
-        for kind in ("claude", "codex", "gemini", "kimi", "opencode", "cursor"):
+        for kind in ("claude", "codex", "gemini", "opencode", "cursor"):
             with self.subTest(kind=kind):
                 res = self._preflight(kind=kind)
                 self.assertTrue(res["agentReady"], res)
@@ -363,7 +376,9 @@ class PreflightProbeTests(CrossAgentTestBase):
                 self.assertIn("--agent", res["startCmd"])
                 self.assertIn(kind, res["startCmd"])
         self.assertEqual(self._preflight(kind="gemini", extra_env={"FAKE_CLI_AUTH_FAIL": "1"})["probeStatus"], "auth_required")
-        self.assertEqual(self._preflight(kind="kimi", extra_env={"FAKE_CLI_PERM_FAIL": "1"})["probeStatus"], "permission_denied")
+        self.assertEqual(self._preflight(kind="opencode", extra_env={"FAKE_CLI_PERM_FAIL": "1"})["probeStatus"], "permission_denied")
+        kimi_res = self._preflight(kind="kimi")
+        self.assertFalse(kimi_res["agentReady"])
 
     def test_stdin_profile_probe_and_custom_skip(self):
         # Custom profile with prompt_via=stdin via --agent-profiles
@@ -425,7 +440,7 @@ class EndToEndCrossCliRewriteTests(CrossAgentTestBase):
             ("claude", "claude"), ("codex", "codex"), ("gemini", "gemini"),
             ("kimi", "kimi"), ("opencode", "opencode"), ("cursor", "cursor-agent"),
         ])
-        for kind in ("claude", "codex", "gemini", "kimi", "opencode", "cursor"):
+        for kind in ("claude", "codex", "gemini", "opencode", "cursor"):
             with self.subTest(kind=kind):
                 st, src, out, b = self._run_one(kind=kind)
                 self.assertEqual(st["state"], "done", st)

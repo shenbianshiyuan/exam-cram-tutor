@@ -6,7 +6,7 @@
 
 - **标题与链接分页面类型**：文档页小节标题从 `<h2>` 开始（指南/考频页例外，结构见 §8、§12–§14）；**知识点节点内禁用 `<h1>/<h2>/<h3>`、`<a>`、`<button>`**，小标题用 `<p><strong>…</strong></p>` 或四段式固定标签。
 - 文档页确需跨页跳转时 `<a>` 写 `href="#ch02"`（页面 id 即 `outline.json` 的 `id`），不要用页内锚点（路由占用了 `hash`）。
-- 公式：统一用 **LaTeX**（模板已内置 MathJax `tex-svg` 渲染器，构建时内联进 HTML，离线可用、不引外部字体/CDN）。行内公式写 `$...$`（如 `$T(n) = O(n \log n)$`、`$a_{i}$`、`$2^{n}$`），独立主公式写 `<div class="formula">$$...$$<span class="formula-note">注释</span></div>`（注释放在 `$$` 之外）。用 `\frac{}{}`、`\sum_{...}^{...}`、`\prod`、`\sqrt{}`、`\binom{}{}` 等规范写法，不要手写 `<sub>`/`<sup>` 拼复杂公式。
+- 公式：统一用 **LaTeX**（模板通过 `<script src>` 从 jsDelivr 官方 CDN 加载固定版本 MathJax `3.2.2` `tex-svg` 渲染器，带 SRI 完整性哈希、不内联打包压缩代码；公式首次渲染需联网，离线时正文与自测正常、公式显示 LaTeX 源码）。行内公式写 `$...$`（如 `$T(n) = O(n \log n)$`、`$a_{i}$`、`$2^{n}$`），独立主公式写 `<div class="formula">$$...$$<span class="formula-note">注释</span></div>`（注释放在 `$$` 之外）。用 `\frac{}{}`、`\sum_{...}^{...}`、`\prod`、`\sqrt{}`、`\binom{}{}` 等规范写法，不要手写 `<sub>`/`<sup>` 拼复杂公式。
 - **知识点四段式与全部写作硬规则**：统一以 `references/writing-guide.md`（规则母本）为准，本手册只提供组件代码结构，不再另抄一份规则正文。节点只有「知识点 → 真题及讲解 → 自测题」三块；有新名词才写 `.terms`（零新名词省略），名词块按 `term-hd → quote → sym → plain` 排列，前置衔接融入「概念联系」。
 - 颜色：内联 SVG 里用 `var(--brand)`、`var(--brand-soft)`、`var(--ink)`、`var(--muted)`、`var(--line)`、`var(--hot)`、`var(--warm)`、`var(--good)` 或 `currentColor`，**不要写死黑/白**（深色模式下会看不清）。
 - 不引用任何外部图片或 CDN 链接；需要图就用内联 SVG 或表格。

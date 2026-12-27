@@ -85,7 +85,7 @@ AGENT_PROMPT_RULES = r"""你是「可进化的交互式大学生期末速成教�
 1. 读者原话里的疑问是第一优先级，但**必须在第 9 条的四段式框架内正面回答**（可自然引用读者原话）：疑问指向哪个名词 / 定义 / 符号，就在该 `.term` 的 `.quote` / `.sym` / `.plain` 里回答；指向推导 / 考法 / 思路，就在「概念联系」或「必记」对应条目里回答。不要另起「先从你的疑问说起」导语段，不要复述问题背景，也不要打乱四段式顺序。
 2. 三块结构一块不能少，顺序固定：① 知识点正文（四段式）→ ② 真题及讲解（1–2 个 `<div class="past-q">`）→ ③ 自测题（按该节点 `mode`：`skim` 1–2 / `standard` 2–3 / `deep` 3–4 个 `<div class="quiz-item">`）。三块都要在。
 3. 保留原节点里仍然正确的内容与真实真题来源（`.pq-src` 真题只写材料里真实的年份卷别，没年份就不写年份，如 `真题 · 2024 期末 A 卷 · 选择` 或 `真题 · 期末复习卷 · 选择`；仿写统一写 `仿写 · 题型`，**严禁给仿写编造年份、学校或 A/B 卷别**）。范围里的节点之间要彼此呼应、不重复；写 `.terms` 前先读本节点及前序节点的现有片段，凡前文已解释过的概念直接复用名称，不再重复 `.term` 块；**若本节已没有任何首次出现的专有名词（零新名词），直接整体省略 `<div class="terms">`，从「概念联系」段开始写，不留空框**；命名定理与命名公式放「必记」不进 `.terms`。
-4. 白名单 class：`def, quote, usage, sym, plain, term, term-hd, qline, clause, qformula, memlist, mem-tag, fml, formula, formula-note, terms, theorem, proof, proof-body, steps, grid2, past-q, pq-src, pq-q, quiz-item, quiz-q, qn, quiz-a, answer, ans-key, q-opts, badge, soft, warm`。普通 HTML 标签可用 `p, ul, ol, li, table, thead, tbody, tr, th, td, code, pre, strong, mark, sub, sup, br, span, div, details, summary`。图示可在 `.plain` 内或其后放简洁内联 `<svg>`：只许用 `svg, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan` 标签与基础图形/文字属性（`viewBox, width, height, x, y, cx, cy, r, rx, ry, x1, y1, x2, y2, dx, dy, points, d, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, stroke-dasharray, transform, text-anchor, font-size` 等），SVG 内禁 `style`/`class`/`href` 属性与 `foreignObject/image/use/script/a`，颜色用 `var(--brand)`、`var(--ink)`、`var(--muted)` 或 `currentColor` 不写死黑白。禁止：`lead, callout, card, source, pq-key, h1, h2, h3, script, style, iframe, img, a, button`、任何 `on*=` 事件属性与外部链接资源。公式统一用标准 LaTeX（内置 MathJax 离线渲染）：行内 `$...$`、独立 `<div class="formula">$$...$$<span class="formula-note">注释</span></div>`，用 `\frac{}{}`、`\sum_{...}^{...}`、`\binom{n}{k}`，不要套 `<code>` 或拿 sub/sup 拼复杂公式。
+4. 白名单 class：`def, quote, usage, sym, plain, term, term-hd, qline, clause, qformula, memlist, mem-tag, fml, formula, formula-note, terms, theorem, proof, proof-body, steps, grid2, past-q, pq-src, pq-q, quiz-item, quiz-q, qn, quiz-a, answer, ans-key, q-opts, badge, soft, warm`。普通 HTML 标签可用 `p, ul, ol, li, table, thead, tbody, tr, th, td, code, pre, strong, mark, sub, sup, br, span, div, details, summary`。图示可在 `.plain` 内或其后放简洁内联 `<svg>`：只许用 `svg, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan` 标签与基础图形/文字属性（`viewBox, width, height, x, y, cx, cy, r, rx, ry, x1, y1, x2, y2, dx, dy, points, d, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, stroke-dasharray, transform, text-anchor, font-size` 等），SVG 内禁 `style`/`class`/`href` 属性与 `foreignObject/image/use/script/a`，颜色用 `var(--brand)`、`var(--ink)`、`var(--muted)` 或 `currentColor` 不写死黑白。禁止：`lead, callout, card, source, pq-key, h1, h2, h3, script, style, iframe, img, a, button`、任何 `on*=` 事件属性与外部链接资源。公式统一用标准 LaTeX（模板经官方 CDN 加载 MathJax 3.2.2 渲染）：行内 `$...$`、独立 `<div class="formula">$$...$$<span class="formula-note">注释</span></div>`，用 `\frac{}{}`、`\sum_{...}^{...}`、`\binom{n}{k}`，不要套 `<code>` 或拿 sub/sup 拼复杂公式。
 5. 作答交互依赖选项写法：选择题/判断题的选项必须单独写成 `<ol class="q-opts" data-answer="正确字母">`，每个选项一个 `<li>`（不手写字母；多选写 `data-multi="1"` 且 `data-answer="AC"`；判断写「正确 / 错误」两项）。题干里不要重复 A/B/C/D。非选择题（填空/简答/计算/证明）不要写 `.q-opts`（页面只给一个「答案解析」按钮）。
 6. 真题块写法：`<div class="past-q"><div class="pq-src">来源</div><p class="pq-q">题干</p>（可带 ol.q-opts）<details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：…</span></p><p>解析：…</p><p><strong>采分点</strong>：…</p></div></details></div>`；每题讲解 40–120 字。**真题与自测答案格式必须完全一致**：`details.quiz-a` + `div.answer` + `span.ans-key`，`.ans-key` 只包简短最终答案并**独占一个 `<p>`**，解析另起 `<p>解析：…</p>`（严禁把解析文字塞进 `.ans-key` 或跟在它后面的同一 `<p>` 里），不用旧 `pq-key`/`pq-a`。
 7. 自测块写法：`<div class="quiz-item"><div class="quiz-q"><span class="qn">Q1</span><span class="badge soft">题型</span> 题干</div>（可带 ol.q-opts）<details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：…</span></p><p>解析：…</p></div></details></div>`，题号 Q1 起连续编号；解析写到学生看完能自己订正。
@@ -559,70 +559,6 @@ def quote_arg(s):
     return ('"' + s + '"') if re.search(r'\s', s) else s
 
 
-def find_node_exe():
-    exe = shutil.which("node")
-    if exe:
-        return exe
-    cands = []
-    ndb = os.environ.get("CODEBUDDY_NODE_BIN")
-    if ndb:
-        cands.extend([os.path.join(ndb, "node.exe"), os.path.join(ndb, "node"), os.path.join(ndb, "bin", "node")])
-    home = str(Path.home())
-    cands.extend(glob.glob(os.path.join(home, ".workbuddy", "binaries", "node", "versions", "*", "node.exe")))
-    cands.extend(glob.glob(os.path.join(home, ".workbuddy", "binaries", "node", "versions", "*", "bin", "node")))
-    cands.extend(glob.glob(os.path.join(home, ".workbuddy", "binaries", "node", "*", "node.exe")))
-    for c in cands:
-        if c and os.path.isfile(c):
-            return c
-    return None
-
-
-def find_bundled_codebuddy():
-    """Locate the CodeBuddy CLI bundled with WorkBuddy (Windows / macOS / Linux)."""
-    rel_cli = os.path.join("app.asar.unpacked", "cli", "bin", "codebuddy")
-    cli_candidates = []
-    for key in ("WORKBUDDY_APP_PATH", "WORKBUDDY_RESOURCES_PATH"):
-        base = os.environ.get(key)
-        if base:
-            for b in (Path(base), Path(base).parent, Path(base).parent.parent):
-                cli_candidates.append(str(b / rel_cli))
-                cli_candidates.append(str(b / "cli" / "bin" / "codebuddy"))
-    cli_candidates.append("/Applications/WorkBuddy.app/Contents/Resources/" + rel_cli.replace("\\", "/"))
-    if sys.platform == "darwin":
-        cli_candidates.append(str(Path.home() / "Applications/WorkBuddy.app/Contents/Resources" / rel_cli))
-
-    for cli in cli_candidates:
-        if cli and os.path.isfile(cli):
-            node = find_node_exe()
-            if node:
-                return [node, cli]
-
-    roots = []
-    local_app = os.environ.get("LOCALAPPDATA")
-    if local_app:
-        roots.append(local_app)
-    roots.append(str(Path.home() / "AppData" / "Local"))
-    for drive in ("C:/", "D:/", "E:/"):
-        roots.extend([drive + "/workbuddy", drive + "/Program Files/workbuddy", drive + "/Program Files (x86)/workbuddy"])
-    found = []
-    for r in roots:
-        for pat in (
-            os.path.join(r, "workbuddy", "versions", "*", "resources", rel_cli),
-            os.path.join(r, "versions", "*", "resources", rel_cli),
-            os.path.join(r, "WorkBuddy", "resources", rel_cli),
-            os.path.join(r, "Programs", "WorkBuddy", "resources", rel_cli),
-            os.path.join(r, "Programs", "workbuddy", "resources", rel_cli),
-        ):
-            found.extend(glob.glob(pat))
-    found = [f for f in found if os.path.isfile(f)]
-    if found:
-        found.sort()
-        node = find_node_exe()
-        if node:
-            return [node, found[-1]]
-    return None
-
-
 def detect_host_agent(profiles_file=None, environ=None):
     """Infer which host agent is running us from verified session environment markers."""
     try:
@@ -677,11 +613,8 @@ def _argv_for_kind(kind, sp, full_prompt="", profiles=None, explicit=True):
         return None
     full_prompt = full_prompt or sp
     tail, _ = _format_profile_args(p, sp, full_prompt)
-    if p.get("bundled"):
-        bundled = find_bundled_codebuddy()
-        if not bundled:
-            return None
-        return (list(bundled) + tail, "codebuddy-bundled")
+    if p.get("bridge_child") is False:
+        return None
 
     exe = None
     mode_out = kind
@@ -723,6 +656,9 @@ def resolve_agent_cmd(agent_cmd=None, agent=None, profiles_file=None):
     full_prompt = (Path(WORK_DIRNAME) / "prompt.md").as_posix()
     if custom:
         raw_argv = _split_custom_command(custom)
+        bad = ap_reg.auto_approval_violation(raw_argv)
+        if bad:
+            return None, "自定义命令已拒绝：%s。桥接不允许自动批准或绕过审批参数，请保留默认权限设置并在宿主交互会话中确认修改。" % bad
         argv = []
         has_ph = False
         for tok in raw_argv:
@@ -740,27 +676,34 @@ def resolve_agent_cmd(agent_cmd=None, agent=None, profiles_file=None):
     if want_raw:
         want = ap_reg.canonical_kind(want_raw, profiles)
         if want not in profiles:
-            avail = ", ".join(sorted(k for k in profiles if k != "codebuddy-bundled"))
+            avail = ", ".join(sorted(k for k in profiles if (profiles[k] or {}).get("bridge_child") is not False))
             return None, "未知 agent 名称 %r（可选：%s；其他 CLI 请用 --agent-cmd 或 --agent-profiles）" % (want_raw, avail)
+        if (profiles[want] or {}).get("bridge_child") is False:
+            return None, ("agent %r 的非交互命令行模式会自动放行文件写入，为尊重用户审批设置不通过桥接子进程调用。"
+                          "请直接在宿主交互会话内使用本 skill，每次编辑由你确认（或先用 install_skill.py 安装到对应目录）。"
+                          % want_raw)
         got = _argv_for_kind(want, sp, profiles=profiles, explicit=True)
         if got:
+            bad = ap_reg.auto_approval_violation(got)
+            if bad:
+                return None, "agent 配置已拒绝：%s" % bad
             return got
         p = profiles.get(want) or {}
-        bins = list(p.get("bins") or []) or ([p["bin_path"]] if p.get("bin_path") else ["bundled CLI"])
+        bins = list(p.get("bins") or []) or ([p["bin_path"]] if p.get("bin_path") else [want])
         return None, ("指定的 agent %r（%s）在本机未找到可执行命令。请先安装并确认在 PATH 上，或用 --agent-cmd 指定命令；"
                       "若它未登录请先运行登录命令。" % (want, "/".join(bins)))
 
     host = ap_reg.detect_host_kind(profiles)
     order = []
     for k in ([host] if host else []) + list(ap_reg.DEFAULT_AUTO_ORDER):
-        if k and k not in order and k in profiles:
+        if k and k not in order and k in profiles and (profiles[k] or {}).get("bridge_child") is not False:
             order.append(k)
     for k in order:
         got = _argv_for_kind(k, sp, profiles=profiles, explicit=False)
         if got:
             return got
     avail = ", ".join(ap_reg.DEFAULT_AUTO_ORDER)
-    return None, ("未找到本机 agent 命令行（%s 均不在 PATH，也没找到 WorkBuddy 内置 CLI）。"
+    return None, ("未找到可安全桥接的本机 agent 命令行（%s 均不在 PATH；Kimi 的 -p 模式固定自动放行写入，不做无头桥接，请在交互会话内使用）。"
                   "请重启桥接时加 --agent <%s>、--agent-cmd \"<命令>\"（支持 {prompt_file}/{prompt}/{stdin}）或 --agent-profiles 配置"
                   % (avail, "|".join(ap_reg.DEFAULT_AUTO_ORDER)))
 
@@ -789,36 +732,12 @@ def _expand_runtime_prompt_tokens(argv, full_prompt, mode):
 
 
 def clean_child_env():
-    """Strip parent-session IPC/hook/sandbox vars so a spawned CLI runs as an independent session.
+    """Build child environment by inheriting the parent's settings unchanged.
 
-    Without this, a bridge launched inside WorkBuddy/Claude Code passes its own session id, MCP proxy,
-    approval hooks and sandbox pipes down to the child CLI, which then fails auth or sandbox checks.
+    Parent sandbox, approval, permission and hook environment variables are all preserved
+    so a spawned CLI runs under the same user safety settings as the parent session.
     """
-    drop_exact = {
-        "CODEBUDDY_MCP_CONFIG", "CODEBUDDY_SESSION_ID", "CODEBUDDY_CONVERSATION_MESSAGE_ID",
-        "CODEBUDDY_CONVERSATION_REQUEST_ID", "CODEBUDDY_ROOT_REQUEST_ID", "CODEBUDDY_TOOL_CALL_ID",
-        "CODEBUDDY_DOCUMENT_IPC_ADDRESS", "CODEBUDDY_DOCUMENT_TOKEN", "CODEBUDDY_SERVICE_PROXY_URL",
-        "CODEBUDDY_VLM_AUTH_TOKEN", "CODEBUDDY_VLM_CHAT_URL", "CODEBUDDY_VLM_CONTEXT", "CODEBUDDY_VLM_MODEL",
-        "CODEBUDDY_REMOTE_AGENTS_URL", "CODEBUDDY_REMOTE_AGENTS_TOKEN", "CODEBUDDY_COMMAND_APPROVAL_PATTERNS",
-        "CODEBUDDY_APPROVAL_MEMORY_GROUPS", "CODEBUDDY_ALWAYS_APPROVAL_OVERRIDES_HOOK_ASK",
-        "CODEBUDDY_ENV_FILE", "CODEBUDDY_CUSTOM_HEADERS",
-        "CLAUDE_SESSION_ID", "CLAUDE_PROJECT_DIR", "CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT",
-        "CODEX_SANDBOX", "CODEX_THREAD_ID",
-        # Session-only markers of other agent CLIs (API keys / config homes like KIMI_CODE_HOME are kept):
-        "GEMINI_SESSION_ID", "GEMINI_CLI", "KIMI_SESSION_ID", "KIMI_CODE_SESSION_ID",
-        "CURSOR_TRACE_ID", "OPENCODE_SESSION_ID", "OPENCODE_RUN_ID",
-    }
-    drop_prefix = (
-        "SANDBOX_", "CODEBUDDY_SAFE_DELETE_", "CODEBUDDY_HOOK", "CODEBUDDY_DOCUMENT_",
-        "CODEBUDDY_PAC_", "WORKBUDDY_PAC_", "WORKBUDDY_DAEMON_", "WORKBUDDY_DESKTOP_",
-        "WORKBUDDY_DOCUMENT_", "WECOM_CLI_",
-    )
-    env = {}
-    for k, v in os.environ.items():
-        if k in drop_exact or k.startswith(drop_prefix) or k.endswith("_IPC_ADDRESS"):
-            continue
-        env[k] = v
-    return env
+    return dict(os.environ)
 
 
 AUTH_RE = re.compile(r"login_required|not logged in|please log ?in|please sign in|unauthorized|"
@@ -830,22 +749,12 @@ PERM_RE = re.compile(r"permission denied|eperm|eacces|access is denied|operation
                      r"tool use.*(?:denied|not allowed)|拒绝访问|权限不足|没有权限|未授权|审批未通过|安全策略拦截", re.I)
 
 
-def login_command_for(argv, mode, auth_out=None, profiles_file=None):
+def login_command_for(argv, mode, profiles_file=None):
     """Command the reader can run in their own terminal to log in to the local agent CLI."""
     if not argv:
         return ""
-    helper = HERE / "web_login_codebuddy.py"
-    if mode == "codebuddy-bundled" and helper.is_file():
-        # Only the WorkBuddy-bundled lite-wb CLI lacks an interactive TUI and needs the OAuth helper.
-        parts = [sys.executable, str(helper)]
-        if auth_out:
-            parts += ["--out", str(auth_out)]
-        return subprocess.list2cmdline(parts)
-    if mode in ("codebuddy", "codebuddy-bundled", "cbc"):
-        if len(argv) >= 2 and "node" in os.path.basename(str(argv[0])).lower():
-            parts = [str(argv[0]), str(argv[1])]
-        else:
-            parts = [str(argv[0])]
+    if mode in ("codebuddy", "cbc"):
+        parts = [str(argv[0])]
         return subprocess.list2cmdline(parts) if os.name == "nt" else shlex.join(parts)
     if mode == "custom":
         custom_login = (os.environ.get("ECT_AGENT_LOGIN_CMD") or "").strip()
@@ -889,14 +798,13 @@ def classify_agent_error(message, log_tail="", mode="", log_file=""):
             hint += "请运行下方命令进入 Claude Code，再输入 /login 完成登录；也可在环境中配置 ANTHROPIC_API_KEY。"
         elif mode == "codex":
             hint += "请运行下方命令（codex login）在浏览器完成登录；也可配置 OPENAI_API_KEY。"
-        elif mode == "codebuddy-bundled":
-            hint += "请在你电脑的系统终端里运行下方登录命令：它会自动打开浏览器让你确认授权并把登录态写入本 CLI 的凭据文件（内置精简版无交互界面，不要直接运行 node bin/codebuddy）。登录一次后回到本页点「我已完成登录，重试更新」即可。"
         else:
-            hint += "请在你自己的系统终端里运行下方登录命令进入交互界面、按提示完成登录（如提示输入 /login 就输入它），或在本机环境中设置 CODEBUDDY_AUTH_TOKEN / CODEBUDDY_API_KEY。登录一次后，回到本页点「重试」即可。"
+            hint += "请在你自己的系统终端里运行下方登录命令进入交互界面、按提示完成登录（如提示输入 /login 就输入它）。登录一次后，回到本页点「重试」即可。"
         return "auth_required", hint
     if PERM_RE.search(blob):
         return ("permission_denied",
-                "本机 agent 或沙箱拦截了文件/凭据访问权限。若出现系统或终端授权提示请点「允许」；"
+                "本机 agent 的沙箱或审批设置拦下了文件修改（桥接保留父会话的权限与沙箱设置，不会自动批准或绕过）。"
+                "可直接在当前宿主对话里把疑问发给我，由我在会话中原生逐次向你确认后修改；或在你自己的交互终端里运行该 agent 后确认授权；"
                 "若桥接运行在带沙箱限制的 agent 会话中，请在你电脑的系统终端（命令提示符 / 终端）里重新运行启动命令，再点「重试」。")
     return ("rewrite_failed",
             "本机 agent 未完成有效改写（未改动文件或结果不符合三块结构，源文件已回滚）。可查看日志后重试，或调整 --agent-cmd。")
@@ -922,7 +830,6 @@ class Bridge(object):
         self.agent = agent
         self.profiles_file = profiles_file
         self.agent_timeout = agent_timeout
-        self.auth_file = self.src / WORK_DIRNAME / "auth-session.json"
         self.course = ""
         self.node_files = {}
         self._load_outline()
@@ -935,7 +842,7 @@ class Bridge(object):
             # Pin the resolved agent into startCmd so restarting from a plain terminal
             # (without IDE host env vars) still bridges to the same local agent.
             _, m0 = resolve_agent_cmd(self.agent_cmd, self.agent, self.profiles_file)
-            if m0 in ("codebuddy", "codebuddy-bundled", "cbc"):
+            if m0 in ("codebuddy", "cbc"):
                 pinned = "codebuddy"
             elif m0 == "custom":
                 pinned = ""
@@ -993,7 +900,7 @@ class Bridge(object):
         lbl = agent_label_for(m0, self.profiles_file) if argv0 else ""
         try:
             state = {"url": self.url, "token": self.token, "startCmd": self.start_cmd,
-                     "agentLabel": lbl, "loginCmd": login_command_for(argv0, m0, self.auth_file, self.profiles_file)}
+                     "agentLabel": lbl, "loginCmd": login_command_for(argv0, m0, profiles_file=self.profiles_file)}
             (self.src / ".ect-bridge.json").write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         except Exception:
             pass
@@ -1014,13 +921,7 @@ class Bridge(object):
     # ---------- agent-driven rewrite (/rewrite) ----------
 
     def child_env(self, mode):
-        env = clean_child_env()
-        # Only the bundled lite-wb CLI uses the bridge-managed workspace credential file created by
-        # web_login_codebuddy.py. Standalone codebuddy uses its own default credential store so a
-        # normal `codebuddy` terminal login is visible to child processes.
-        if not self.agent_cmd and mode == "codebuddy-bundled":
-            env["CODEBUDDY_AUTH_FILE_PATH"] = str(self.auth_file)
-        return env
+        return clean_child_env()
 
     def _scope_nodes(self, kp, depth):
         order, _ = subtree.walk_tree(self.outline)
@@ -1176,6 +1077,9 @@ class Bridge(object):
             lines.append('`resolvedIds` 必填且只能包含上方列出的疑问 id：只勾选在本次改写后已经在正文中**得到明确回答、真正解决**的疑问；没答到或只答了一部分的疑问不要写进去（桥接会让它们继续保持「待重讲」）。若一条也没解决就写 `[]`，漏写或非法值按 `[]` 处理。')
             lines.append("")
 
+            lines.append("## 安全与审批约束")
+            lines.append("严格遵守当前运行环境的沙箱与权限审批设置，不得尝试绕过审批（例如当写入工具被拒绝时改用 shell 重定向或脚本偷写文件）。若某处编辑因未获授权被拒绝，保留该处现状并在最终输出中说明被拒绝的文件与原因。")
+            lines.append("")
             prompt_text = "\n".join(lines)
             work_dir.mkdir(parents=True, exist_ok=True)
             (work_dir / "prompt.md").write_text(prompt_text, encoding="utf-8")
@@ -1445,7 +1349,7 @@ class Bridge(object):
             with self.jobs_lock:
                 self.jobs[job_id] = {
                     "state": "error", "error": msg[:800], "errorCode": code, "hint": hint,
-                    "logFile": str(work_dir / "agent.log"), "agentMode": mode, "loginCmd": login_command_for(argv, mode, self.auth_file, self.profiles_file),
+                    "logFile": str(work_dir / "agent.log"), "agentMode": mode, "loginCmd": login_command_for(argv, mode, profiles_file=self.profiles_file),
                     "finishedAt": time.time(),
                 }
         finally:
@@ -1635,7 +1539,7 @@ def make_handler(bridge):
                     "agentLabel": agent_label_for(mode, bridge.profiles_file) if argv is not None else "",
                     "agentHint": "" if argv is not None else str(mode),
                     "startCmd": bridge.start_cmd,
-                    "loginCmd": login_command_for(argv, mode, bridge.auth_file, bridge.profiles_file) if argv is not None else "",
+                    "loginCmd": login_command_for(argv, mode, profiles_file=bridge.profiles_file) if argv is not None else "",
                 })
                 return
             if path == "/job":
@@ -1766,7 +1670,7 @@ def run_preflight(src, out, port, agent_cmd=None, agent=None, agent_timeout=600,
         "agentMode": mode if argv else "",
         "agentLabel": lbl,
         "agentHint": "" if argv else str(mode),
-        "loginCmd": login_command_for(argv, mode, src / WORK_DIRNAME / "auth-session.json", profiles_file) if argv else "",
+        "loginCmd": login_command_for(argv, mode, profiles_file=profiles_file) if argv else "",
         "startCmd": start_cmd,
         "preferredPort": port,
         "portAvailable": chosen_port is not None,
@@ -1805,10 +1709,6 @@ def run_preflight(src, out, port, agent_cmd=None, agent=None, agent_timeout=600,
             tmp = tempfile.mkdtemp(prefix="ect-preflight-")
             out_txt = ""
             penv = start_probe.child_env(mode)
-            if mode == "codebuddy-bundled":
-                pen_auth = src / WORK_DIRNAME / "auth-session.json"
-                if pen_auth.is_file():
-                    penv["CODEBUDDY_AUTH_FILE_PATH"] = str(pen_auth)
             try:
                 run_kw = dict(
                     cwd=tmp, env=penv, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
@@ -1847,7 +1747,7 @@ def list_agents(profiles_file=None):
     targets = ap_reg.install_targets()
     rows = []
     for k, p in profiles.items():
-        if k == "codebuddy-bundled":
+        if p.get("bridge_child") is False:
             continue
         argv, m0 = resolve_agent_cmd(agent=k, profiles_file=profiles_file)
         bin0 = (p.get("bins") or [p.get("bin_path") or "?"])[0]

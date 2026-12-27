@@ -1,6 +1,6 @@
 ---
 name: exam-cram-tutor
-description: 可进化的交互式大学生期末速成教材 Skill：把教材、课件和往年真题做成一本离线、可交互的期末速成 HTML 教程——按真题考频定重点、按知识依赖建知识树，逐节点写「知识点 → 真题讲解 → 自测题」三块正文（选择题点选自动判分、非选择题一键看解析）；读者读到卡点记进疑问本，点「更新教材」即按疑问重写这一节及下面两代，版本与源文件可持续迭代。当用户上传教材/课件/真题并说「做期末速成教程 / 复习讲义 / 从零学这门课 / 划重点 / 期末速成」，或发回 questions.json、说「按我的疑问重讲这一节」时使用。
+description: 可进化的交互式大学生期末速成教材 Skill：把教材、课件和往年真题做成一本单文件、本地可直接打开的交互式期末速成 HTML 教程——按真题考频定重点、按知识依赖建知识树，逐节点写「知识点 → 真题讲解 → 自测题」三块正文（选择题点选自动判分、非选择题一键看解析）；读者读到卡点记进疑问本，点「更新教材」经用户确认后按疑问重写这一节及下面两代，版本与源文件可持续迭代。当用户上传教材/课件/真题并说「做期末速成教程 / 复习讲义 / 从零学这门课 / 划重点 / 期末速成」，或发回 questions.json、说「按我的疑问重讲这一节」时使用。
 license: MIT
 ---
 
@@ -16,7 +16,7 @@ license: MIT
 
 ## 交付物
 
-1. **`<课程>-期末速成教程.html`**：单文件、自包含、离线可开、可打印。含侧栏知识树（不显示多余副标题、滚动跟随高亮）、五星重要度、掌握度进度条、知识树地图、抢分路径数轴、考频分析（试卷列表 + 分值环形图）、模拟卷、速记卡、疑问本、提问弹窗、放弃清单、每章末尾「下一章」跳转按钮；公式由内置 MathJax 离线渲染成矢量 SVG，定义 `.def` 与公式 `.fml` 分色突出。
+1. **`<课程>-期末速成教程.html`**：单文件、自包含、离线可开、可打印。含侧栏知识树（不显示多余副标题、滚动跟随高亮）、五星重要度、掌握度进度条、知识树地图、抢分路径数轴、考频分析（试卷列表 + 分值环形图）、模拟卷、速记卡、疑问本、提问弹窗、放弃清单、每章末尾「下一章」跳转按钮；公式由 MathJax 3.2.2（官方 CDN 固定版本 + SRI 校验）渲染成矢量 SVG（首次渲染公式需联网；正文、自测与解析本地即可使用），定义 `.def` 与公式 `.fml` 分色突出。
 2. **`src/` 可迭代源码**：`outline.json`、`pages/*.html`、`nodes/*.html`、`revisions.json`、`analysis/*.md`（材料、学科分类、考点整合、学情档案、拆题表、改动记录）。这是教程**可进化**的本体：每次按疑问重写都会更新对应节点与 `revisions.json`（版本 +1、维度、说明），重建后仍然生效；不要只改产物 HTML 不改 `src/`。
 
 ## 硬约束
@@ -110,7 +110,7 @@ python scripts/install_skill.py [--targets auto|all|shared-agents|claude,codex,.
 - **节点禁用项与白名单**：禁 `.lead`、`.callout`、`.card`、`.source`、`.pq-key`、`<h1>/<h2>/<h3>`、`<a>`、`<button>`、`<img>`、`<script>`、`<style>`、`<iframe>`、任何 `on*=` 事件属性、外部 `http(s)://` 资源以及白名单外 class。可用 class：`def, quote, usage, sym, plain, term, term-hd, qline, clause, qformula, memlist, mem-tag, fml, formula, formula-note, terms, theorem, proof, proof-body, steps, grid2, past-q, pq-src, pq-q, quiz-item, quiz-q, qn, quiz-a, answer, ans-key, q-opts, badge, soft, warm`。
 - **机器门禁分层**：普通构建遇到安全/结构错误（`script/style` 等禁用标签或 `on*=`、标签不平衡、缺 `.ans-key`/`.quiz-a` 答案块、`data-answer` 缺失或越界、节点禁用标签、白名单外 class、不安全 SVG）**直接 BuildError 退出码 1，不产出坏 HTML**；教学规范问题（题量、四段式顺序、`.term` 内序、字数、速记卡数、模拟卷查重、`scorePath` 数量等）给警告。**交付前必须跑 `python scripts/build_tutorial.py --src <src> --out <html> --strict` 达到退出码 0 且 `no warnings`**（`--strict` 遇警告退出码 2）。
 - **篇幅与统一字数口径**：知识点主体 `skim ≤150` / `standard 200–300` / `deep 300–420` 字。统一算法：统计首个顶层 `.past-q` 或 `.quiz-item` 之前的知识点正文（含 `.terms` 的名词标题、原话、符号与 `.plain` 例子文字，加概念联系与必记清单），**排除真题、自测、`<details class="proof">` 折叠证明与 `<svg>` 整棵子树**；剥离 HTML 标签与 LaTeX 命令（`\frac` 等 `\单词`）后，**每个汉字计 1，每段连续英文字母/数字串（`[A-Za-z0-9]+`）计 1**，忽略标点与空白。超区间给警告、`--strict` 拦截。每题讲解 40–120 字；每章正文 ≤1500 字。
-- **公式与分色**：公式统一标准 LaTeX，行内 `$...$`（套 `<span class="fml">$...$</span>` 强调），独立主公式 `<div class="formula fml">$$...$$<span class="formula-note">注释</span></div>`（注释放 `$$` 外）；术语名包 `<span class="def">`；`.fml` 与 `.def` 分色、不互相套嵌。MathJax 已内置离线渲染，不引外部 CDN。
+- **公式与分色**：公式统一标准 LaTeX，行内 `$...$`（套 `<span class="fml">$...$</span>` 强调），独立主公式 `<div class="formula fml">$$...$$<span class="formula-note">注释</span></div>`（注释放 `$$` 外）；术语名包 `<span class="def">`；`.fml` 与 `.def` 分色、不互相套嵌。公式由官方 CDN 的 MathJax 3.2.2（固定版本 + SRI 完整性哈希）渲染为矢量 SVG；首次渲染公式需联网，离线时正文、自测与解析仍可正常使用（公式显示 LaTeX 源码并提示联网刷新）。
 - **外围页面从简（无导语、无重复操作说明）**：
   - **学习指南页 `pages/guide.html`**：正文**只有**「怎么用」的**两个 `.howto` 图示例子**（提问重写在前 `.howto.howto-flow`、进度条在后，HTML 直接抄 `references/html-components.md` §14.1 / §14.2，数字与 40/30/30 一致）+ `<h2>抢分路径</h2><div class="score-axis" data-score-axis></div>`。**不放考试信息表格、不显示考试日期/考试信息说明、不写 `.lead` 或裁剪说明**（`examDate` 只是 `outline.json` 内部字段）。`scorePath` 4–8 项 `{kp, pts}` 指向保留节点。
   - **考频分析页 `pages/analysis.html`**：只有两个空容器 `<h2>参考的试卷</h2><div data-paper-list></div>` 与 `<h2>知识点分值占比</h2><div data-score-pie></div>`，数据全在 `outline.analysis`。
@@ -127,17 +127,23 @@ python scripts/install_skill.py [--targets auto|all|shared-agents|claude,codex,.
 ## 「更新教材」：本机桥接与权限规则
 
 - **本机学习默认接桥接**：在读者自己电脑上生成/重建教程，默认启动 `scripts/tutor_bridge.py`（生成随机 token 注入 HTML `__ECT_BRIDGE__`；浏览器不调模型、不存 API key），不需用户先开口要求。
-- **显式带当前宿主 `--agent`**：内置支持 `codebuddy`（含 `cbc` 与 WorkBuddy 内置版）、`claude`、`codex`、`gemini`、`kimi`、`opencode`、`cursor`（别名见 `references/cross-agent.md`）。解析顺序：`--agent-cmd`/`ECT_AGENT_CMD` → `--agent`/`ECT_AGENT`（显式指定但没装该 CLI 会明确报错，不偷换别家）→ 宿主环境变量 → PATH 探测。解析结果会固定进 `startCmd` 与 `<src>/.ect-bridge.json`；之后普通 `build_tutorial.py` 重建自动保留桥接配置（换 token/端口由桥接重启负责）。
+- **显式带当前宿主 `--agent`**：桥接子进程内置支持 `codebuddy`（含 `cbc` 命令名）、`claude`、`codex`、`gemini`、`opencode`、`cursor`（别名见 `references/cross-agent.md`）。**`kimi` 不接入桥接子进程**（Kimi 官方无头 `-p` 模式固定自动放行普通文件写入、不支持叠加人工审批），Kimi 用户直接用 `install_skill.py --targets kimi` 安装到原生交互会话内使用，或按离线对话流程在当前会话里经用户逐次确认后改写。解析顺序：`--agent-cmd`/`ECT_AGENT_CMD` → `--agent`/`ECT_AGENT`（显式指定但没装该 CLI 会明确报错，不偷换别家）→ 宿主环境变量 → PATH 探测。解析结果会固定进 `startCmd` 与 `<src>/.ect-bridge.json`；之后普通 `build_tutorial.py` 重建自动保留桥接配置（换 token/端口由桥接重启负责）。
+- **先问用户、保留沙箱与审批（最高优先级，绝不可绕过）**：
+  - 触发任何文件改写（无论网页在线桥接还是当前对话离线改写）前，**必须先向用户说明拟改写的知识点范围（目标节点及向下几代）并取得用户明确同意**，再开始改写。
+  - 桥接子进程**不携带任何自动批准或跳过审批参数**，并**原样继承父会话的沙箱、审批与权限环境变量**（`clean_child_env()` 不删除任何沙箱/审批/Hook 变量）。自定义 `--agent-cmd` 或 `--agent-profiles` 若包含自动批准参数也会被桥接直接拒绝执行。
+  - 若子 CLI 在非交互模式下因审批限制拒绝写入（`permission_denied`），**绝不尝试绕过**（不得换用自动批准参数或改用其他命令偷写文件）；改为在**当前宿主对话内**由你（宿主 agent）把拟修改内容展示给用户，走宿主**原生权限确认弹窗逐次征求用户同意后修改**。
+  - 宿主本身支持直接在会话内编辑（如 Claude Code、Cursor、WorkBuddy、Kimi 原生会话）时，最推荐优先走当前对话改写，用户能在原生界面逐次确认每一次编辑。
 - **第 8 步交付前当场完成两件事**（不要留到用户以后点「更新教材」才暴露）：
-  1. 跑 `python scripts/tutor_bridge.py --src <src> --out <html> --agent <当前宿主> --preflight --probe-auth`；若被宿主沙箱拦截，当场走原生权限申请请用户授权。
+  1. 跑 `python scripts/tutor_bridge.py --src <src> --out <html> --agent <当前宿主> --preflight --probe-auth`（Kimi 等不做无头桥接的宿主可跳过常驻桥接，直接用当前会话对话改写）；若被宿主沙箱拦截，当场走原生权限申请请用户授权。
   2. 用**宿主后台任务机制**（如 `run_in_background`）启动常驻桥接（带 `--agent`）。**禁止**用一次性脚本 `Popen` 后立刻退出父进程制造孤儿进程（沙箱内后续子 agent 会被拒执行）。若用户拒绝权限，交付 `startCmd` 请其在自己的系统终端运行。
-- **按预检 JSON 当场处理授权**（完整各 CLI 登录步骤与 `web_login_codebuddy.py` 原理见 `references/question-loop.md` §12 与 `cross-agent.md` §三）：
-  - `ok`：直接交付，告知「已接入本机 <agentLabel>」。
-  - `auth_required`：把 `loginCmd` 提给用户当场登录后复跑预检确认 `ok`。**WorkBuddy 内置版（`codebuddy-bundled`）特殊**：桌面端已登录 ≠ 独立 CLI 已登录，且无 TUI；由 agent 在非沙箱后台任务直接运行其 `loginCmd`（`web_login_codebuddy.py`），把打印出的 `https://www.workbuddy.cn/login?...` 链接发给用户点开确认一次即可。`kimi login` 也是网页设备码授权；其余 CLI 的 `loginCmd` 交用户在终端执行。用户选择稍后登录时，在交付说明里明确提醒首次更新会引导登录。
-  - `permission_denied`：当场说明所需权限并请用户授予，或请用户在系统终端跑 `startCmd`。
-  - `agentReady: false`：告知未找到 agent CLI，询问安装哪个或用 `--agent-cmd` / `--agent-profiles` 指定。
+- **按预检 JSON 当场处理授权**（完整各 CLI 登录步骤见 `references/question-loop.md` §12 与 `cross-agent.md` §三）：
+  - `ok`：直接交付，告知「已接入本机 <agentLabel>，每次点更新教材前仍会向你确认改写范围」。
+  - `auth_required`：把 `loginCmd` 提给用户请其在自己电脑的系统终端里运行并交互登录，完成后复跑预检确认 `ok`。各 CLI 登录均在用户自己的终端进行（如 `codex login`、`opencode auth login`、`cursor-agent login`，或 `claude` / `codebuddy` / `gemini` 进入交互界面按提示登录），桥接不会代写凭据文件。WorkBuddy 桌面端用户若不想单独登录 CLI，可直接在当前 WorkBuddy 会话里按疑问走对话改写。用户选择稍后登录时，在交付说明里明确提醒首次更新会引导登录。
+  - `permission_denied`：当场说明所需权限并请用户授予，或按上方「先问用户」规则在当前宿主对话内由原生权限弹窗逐次确认改写。
+  - `agentReady: false`：告知未找到可桥接的 agent CLI，询问安装哪个或用 `--agent-cmd` / `--agent-profiles` 指定；若是 Kimi 宿主则说明走当前会话对话改写。
   - `timeout` / `unknown`：不卡死交付，但说明首次更新可能需在页面弹窗里引导授权，并确认 HTML 已带 `__ECT_BRIDGE__` 且 `/ping` 返回 `ok:true`。
-- **子 agent 安全边界**：prompt 约束工具名中立（用文件读取/编辑/补丁工具改指定 `nodes/*.html`、写 `summary.json`，禁跑构建/Python/联网）；真正安全靠**系统临时目录隔离副本 + 白名单三方合并 + 片段硬门禁/内容留存/增量警告门禁 + 失败全量回滚**。只把 `summary.json` 的 `resolvedIds` 与本轮疑问交集标为已解决；被问且实际改写的 `skim` 节点由桥接升为 `standard`；在线桥接不改 `dropped` 与 `learner-profile.md` 正文（完整链路见 `references/question-loop.md` §3）。
+- **网络与外部资源透明说明**：Python 脚本本身不访问外部账号或第三方业务接口（桥接仅监听本机 `127.0.0.1` 本地回环地址）；生成的 HTML 仅通过标准 `<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" integrity="..." crossorigin="anonymous">` 从 jsDelivr 官方 CDN 加载固定版本 MathJax 3.2.2 渲染公式，不带任何打包压缩 JS 库、不引用其他外部脚本/图片/字体。
+- **子 agent 安全边界**：prompt 约束只用文件读取/编辑工具改指定 `nodes/*.html`、写 `summary.json`，并明确禁止绕过审批；子进程安全同时靠**继承父会话沙箱与审批 + 系统临时目录隔离副本 + 白名单三方合并 + 片段硬门禁/内容留存/增量警告门禁 + 失败全量回滚**。只把 `summary.json` 的 `resolvedIds` 与本轮疑问交集标为已解决；被问且实际改写的 `skim` 节点由桥接升为 `standard`；在线桥接不改 `dropped` 与 `learner-profile.md` 正文（完整链路见 `references/question-loop.md` §3）。
 - **页面弹窗**：连不上桥接、`agent_missing`、`auth_required`、`permission_denied` 都会弹 `#permModal` 给 `startCmd`/`loginCmd` 一键复制与「重试更新」；纯分享件（无 `__ECT_BRIDGE__`）只在状态行提示不可更新。排障细节见 `question-loop.md` §12.2。
 - **唯一分享例外**：只有要发给别人或公开上传时，才单独构建一份 `python scripts/build_tutorial.py --src <src> --out <分享版.html> --no-bridge`；读者自己用的本地主 HTML 始终保留桥接。
 

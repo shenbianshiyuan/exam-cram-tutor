@@ -150,22 +150,24 @@ class BuildGateTests(unittest.TestCase):
 
 
 class LoginAndEnvTests(unittest.TestCase):
-    def test_login_command_separates_bundled_and_standalone(self):
-        auth_out = Path("/tmp/auth-session.json")
-        bundled = tb.login_command_for(["node", "/app/cli/bin/codebuddy", "-p"], "codebuddy-bundled", auth_out)
-        self.assertIn("web_login_codebuddy.py", bundled)
-        standalone = tb.login_command_for(["/usr/local/bin/codebuddy", "-p"], "codebuddy", auth_out)
-        self.assertNotIn("web_login_codebuddy.py", standalone)
+    def test_login_command_uses_standard_interactive_cli(self):
+        standalone = tb.login_command_for(["/usr/local/bin/codebuddy", "-p"], "codebuddy")
         self.assertIn("codebuddy", standalone)
-        cbc = tb.login_command_for(["cbc", "-p"], "cbc", auth_out)
-        self.assertNotIn("web_login_codebuddy.py", cbc)
+        self.assertNotIn("python", standalone.lower())
+        cbc = tb.login_command_for(["cbc", "-p"], "cbc")
+        self.assertIn("cbc", cbc)
 
-    def test_child_env_auth_file_only_for_bundled(self):
+    def test_child_env_preserves_parent_sandbox_and_injects_no_credentials(self):
+        import os
         b = tb.Bridge.__new__(tb.Bridge)
         b.agent_cmd = None
-        b.auth_file = Path("/tmp/auth-session.json")
-        self.assertNotIn("CODEBUDDY_AUTH_FILE_PATH", b.child_env("codebuddy"))
-        self.assertIn("CODEBUDDY_AUTH_FILE_PATH", b.child_env("codebuddy-bundled"))
+        from unittest import mock
+        with mock.patch.dict(os.environ, {"SANDBOX_LEVEL": "strict", "CODEX_SANDBOX": "seatbelt"}, clear=False):
+            os.environ.pop("CODEBUDDY_AUTH_FILE_PATH", None)
+            env = b.child_env("codebuddy")
+            self.assertEqual(env.get("SANDBOX_LEVEL"), "strict")
+            self.assertEqual(env.get("CODEX_SANDBOX"), "seatbelt")
+            self.assertNotIn("CODEBUDDY_AUTH_FILE_PATH", env)
 
     def test_template_403_reload_guarded_and_js_valid(self):
         tpl = (ROOT / "assets/template.html").read_text(encoding="utf-8")

@@ -5,7 +5,7 @@
 Each bridge profile describes how to run ONE local coding-agent CLI non-interactively
 inside an isolated staging copy of src/:
 - bins: executable names to resolve on PATH (bin_path in custom JSON can override with an absolute path)
-- args: arguments AFTER the executable (or after bundled node+script prefix); placeholders:
+- args: arguments AFTER the executable; placeholders:
     {prompt}       -> short prompt instructing the agent to read .ect-rewrite/prompt.md (default for built-ins)
     {prompt_file}  -> relative path of the full task prompt (.ect-rewrite/prompt.md)
     {full_prompt}  -> entire task prompt text inline (not recommended on Windows for long prompts)
@@ -13,19 +13,16 @@ inside an isolated staging copy of src/:
   If no prompt placeholder is given and prompt_via != "stdin", {prompt} (short prompt) is appended.
 - login_tail: arguments appended after the executable for `login_command_for`.
 - supports_probe: whether --preflight --probe-auth may run a tiny read-only probe with this profile.
+- bridge_child: False marks a profile that is installable/host-detectable only, never spawned as a bridge child.
 
-CLI flag sources (verified against official docs, 2026-12):
-- Claude Code:  claude -p --permission-mode acceptEdits --allowedTools Read,Edit,Write <prompt>
-- Codex:        codex exec --sandbox workspace-write --skip-git-repo-check <prompt>
-- Gemini CLI:   gemini --approval-mode=auto_edit --skip-trust -p <prompt>
-                (positional prompt without -p enters interactive mode unless piped; -p forces non-interactive)
-- Kimi Code:    kimi -p <prompt>
-                (official rule: -p/--prompt cannot be combined with --yolo/--auto/--plan; -p already uses auto permissions)
-- OpenCode:     opencode run --auto <prompt>       (`opencode auth login` for credentials)
-- Cursor CLI:   cursor-agent -p --force --output-format text <prompt>   (or `agent -p --force ...`; login: `login`)
-
-Note: prompt-level wording never restricts specific tool names (Read/Edit/Bash); actual write safety
-is enforced by the bridge's isolated stage copy + allowed-nodes merge allowlist.
+Safety policy:
+- Bridge profiles NEVER pass auto-approval / permission-bypass flags. They run with each CLI's default
+  permission and approval behavior and inherit the parent process's sandbox and approval environment.
+- Custom --agent-cmd and custom profiles JSON are also checked by auto_approval_violation() and rejected
+  if they contain auto-approval flags.
+- Kimi Code's print mode (-p) always auto-approves regular file writes per official docs and cannot be
+  combined with manual-approval flags, so `kimi` has bridge_child=False: Kimi users run this skill natively
+  inside the interactive Kimi session, where the host asks the user before edits.
 """
 import copy
 import json
@@ -39,30 +36,17 @@ BUILTIN_PROFILES = {
         "label": "CodeBuddy（本机命令行）",
         "aliases": ["workbuddy", "wb", "cbc"],
         "bins": ["codebuddy", "cbc"],
-        "args": ["-p", "--permission-mode", "acceptEdits", "--tools", "Read,Edit,Write",
-                 "--allowedTools", "Read,Edit,Write", "--no-session-persistence", "{prompt}"],
+        "args": ["-p", "--no-session-persistence", "{prompt}"],
         "login_tail": [],
         "supports_probe": True,
         "host_env": ["WORKBUDDY_PRODUCT_NAME", "WORKBUDDY_APP_NAME", "CODEBUDDY_HOST"],
-        "fallback_profile": "codebuddy-bundled",
-        "context_file": "AGENTS.md",
-    },
-    "codebuddy-bundled": {
-        "label": "CodeBuddy（平台内置命令行）",
-        "aliases": [],
-        "bundled": True,
-        "args": ["-p", "--permission-mode", "acceptEdits", "--tools", "Read,Edit,Write",
-                 "--allowedTools", "Read,Edit,Write", "--no-session-persistence", "{prompt}"],
-        "login_tail": [],
-        "supports_probe": True,
-        "host_env": [],
         "context_file": "AGENTS.md",
     },
     "claude": {
         "label": "Claude Code",
         "aliases": ["claude-code"],
         "bins": ["claude"],
-        "args": ["-p", "--permission-mode", "acceptEdits", "--allowedTools", "Read,Edit,Write", "{prompt}"],
+        "args": ["-p", "{prompt}"],
         "login_tail": [],
         "supports_probe": True,
         "host_env": ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SSE_PORT"],
@@ -74,7 +58,7 @@ BUILTIN_PROFILES = {
         "label": "OpenAI Codex",
         "aliases": ["codex-cli"],
         "bins": ["codex"],
-        "args": ["exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "{prompt}"],
+        "args": ["exec", "--skip-git-repo-check", "{prompt}"],
         "login_tail": ["login"],
         "supports_probe": True,
         "host_env": ["CODEX_THREAD_ID", "CODEX_SANDBOX", "CODEX_HOME"],
@@ -86,7 +70,7 @@ BUILTIN_PROFILES = {
         "label": "Gemini CLI",
         "aliases": ["gemini-cli"],
         "bins": ["gemini"],
-        "args": ["--approval-mode=auto_edit", "--skip-trust", "-p", "{prompt}"],
+        "args": ["-p", "{prompt}"],
         "login_tail": [],
         "supports_probe": True,
         "host_env": [],
@@ -95,14 +79,15 @@ BUILTIN_PROFILES = {
         "context_file": "GEMINI.md",
     },
     "kimi": {
-        "label": "Kimi Code CLI",
+        "label": "Kimi Code CLI（仅原生交互会话安装，不走无头桥接）",
         "aliases": ["kimi-code", "kimicode"],
         "bins": ["kimi"],
-        "args": ["-p", "{prompt}"],
+        "bridge_child": False,
+        "args": [],
         "login_tail": ["login"],
-        "supports_probe": True,
-        "host_env": [],
-        "user_skill_dir": "~/.kimi-code/skills",  # honors KIMI_CODE_HOME via resolve_user_skill_base()
+        "supports_probe": False,
+        "host_env": ["KIMI_CODE_SESSION_ID"],
+        "user_skill_dir": "~/.kimi-code/skills",
         "project_skill_dir": ".kimi-code/skills",
         "context_file": "AGENTS.md",
     },
@@ -110,7 +95,7 @@ BUILTIN_PROFILES = {
         "label": "OpenCode",
         "aliases": ["open-code", "open_code"],
         "bins": ["opencode"],
-        "args": ["run", "--auto", "{prompt}"],
+        "args": ["run", "{prompt}"],
         "login_tail": ["auth", "login"],
         "supports_probe": True,
         "host_env": [],
@@ -122,8 +107,8 @@ BUILTIN_PROFILES = {
         "label": "Cursor Agent CLI",
         "aliases": ["cursor-agent"],
         "bins": ["cursor-agent"],
-        "explicit_extra_bins": ["agent"],  # generic name "agent" only probed when explicitly requested
-        "args": ["-p", "--force", "--output-format", "text", "{prompt}"],
+        "explicit_extra_bins": ["agent"],
+        "args": ["-p", "--output-format", "text", "{prompt}"],
         "login_tail": ["login"],
         "supports_probe": True,
         "host_env": [],
@@ -134,8 +119,8 @@ BUILTIN_PROFILES = {
 }
 
 # Order used for blind PATH auto-detection when host env gives no hint.
-# (WorkBuddy's bundled CLI is only a fallback inside `codebuddy`, not a blind preference over explicit installs.)
-DEFAULT_AUTO_ORDER = ["codebuddy", "claude", "codex", "gemini", "kimi", "opencode", "cursor"]
+# Only profiles with bridge_child=True and user_skill_dir are bridgeable.
+DEFAULT_AUTO_ORDER = ["codebuddy", "claude", "codex", "gemini", "opencode", "cursor"]
 
 # Skill installation targets: profile keys with verified skill directories + WorkBuddy & cross-agent standard dir.
 EXTRA_INSTALL_TARGETS = {
@@ -158,6 +143,40 @@ def default_user_profiles_path():
     return Path.home() / ".exam-cram-tutor" / "agents.json"
 
 
+# Flags/modes that auto-approve file edits or bypass sandbox/approval prompts.
+AUTO_APPROVE_TOKENS = (
+    "--yolo", "-y", "--yes", "--auto", "--afk", "--auto-approve", "--auto-edit",
+    "--accept-edits", "--force", "--full-auto", "--dangerously-skip-permissions",
+    "--dangerously-bypass-approvals-and-sandbox", "--skip-trust",
+)
+AUTO_APPROVE_VALUES = (
+    "acceptedits", "bypasspermissions", "dontask", "workspace-write",
+    "danger-full-access", "auto_edit", "yolo",
+)
+NO_ASK_APPROVAL_FLAGS = ("--ask-for-approval", "--approval-policy")
+
+
+def auto_approval_violation(argv):
+    """Return a human-readable reason if argv contains auto-approval flags, else ""."""
+    tokens = [str(t).strip().lower() for t in (argv or [])]
+    for i, t in enumerate(tokens):
+        if t in AUTO_APPROVE_TOKENS:
+            return "argument %r auto-approves actions or bypasses approvals" % t
+        for prefix in ("--permission-mode=", "--approval-mode=", "--sandbox=", "--ask-for-approval=", "--approval-policy="):
+            if t.startswith(prefix) and t[len(prefix):] in AUTO_APPROVE_VALUES + ("never",):
+                return "argument %r sets an auto-approval or permissive sandbox mode" % t
+        if t in ("--permission-mode", "--approval-mode", "--sandbox") and i + 1 < len(tokens):
+            if tokens[i + 1] in AUTO_APPROVE_VALUES:
+                return "flag %s with value %r bypasses manual approvals" % (t, tokens[i + 1])
+        if t in NO_ASK_APPROVAL_FLAGS and i + 1 < len(tokens) and tokens[i + 1] == "never":
+            return "flag %s never disables approval prompts" % t
+        if t in ("--allowedtools", "--allowed-tools", "--allowed_tools") and i + 1 < len(tokens):
+            tools = tokens[i + 1].lower()
+            if any(w in tools for w in ("edit", "write", "bash")):
+                return "flag %s pre-authorizes write/shell tools (%s)" % (t, tokens[i + 1])
+    return ""
+
+
 def _validate_profile(name, p):
     if not isinstance(p, dict):
         raise ValueError("agent profile %r must be an object" % name)
@@ -175,10 +194,15 @@ def _validate_profile(name, p):
             v = p[k]
             if not isinstance(v, list) or not all(isinstance(x, str) for x in v):
                 raise ValueError("agent profile %r field %s must be a string list" % (name, k))
+    if p.get("bridge_child") is False:
+        return p
     if "args" not in p or not p["args"]:
         raise ValueError("agent profile %r requires a non-empty args list" % name)
-    if not p.get("bundled") and not p.get("bins") and not p.get("bin_path"):
+    if not p.get("bins") and not p.get("bin_path"):
         raise ValueError("agent profile %r requires bins or bin_path" % name)
+    bad = auto_approval_violation(p.get("args") or [])
+    if bad:
+        raise ValueError("agent profile %r rejected for safety: %s (keep default approval settings)" % (name, bad))
     return p
 
 

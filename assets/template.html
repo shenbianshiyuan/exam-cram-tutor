@@ -1092,6 +1092,17 @@ window.MathJax = {
 };
 </script>
 {{MATHJAX_TAG}}
+<script>
+setTimeout(function () {
+  if (!window.MathJax || typeof window.MathJax.typesetPromise !== 'function') {
+    var tip = document.createElement('div');
+    tip.className = 'tex2jax_ignore';
+    tip.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:999;padding:8px 12px;border-radius:8px;font-size:12px;background:rgba(30,30,40,.88);color:#fff;max-width:290px;line-height:1.5';
+    tip.textContent = '公式渲染器（MathJax CDN）未加载：联网后刷新可渲染公式；当前离线状态下正文、自测与解析仍可正常使用。';
+    document.body.appendChild(tip);
+  }
+}, 3500);
+</script>
 <script>window.__ECT_STATE__ = {{STATE_JSON}}; window.__ECT_TREE__ = {{TREE_JSON}}; window.__ECT_PATH__ = {{PATH_JSON}}; window.__ECT_AI__ = {{AI_JSON}}; window.__ECT_ANALYSIS__ = {{ANALYSIS_JSON}}; window.__ECT_BRIDGE__ = {{BRIDGE_JSON}};</script>
 <script>
 (function () {

@@ -1,14 +1,14 @@
 # 跨 Agent 通用性指南（安装、宿主执行、在线桥接与离线兜底）
 
-本 skill 的核心产物是**离线单文件 HTML + 纯标准库 Python 脚本 + Markdown 规则**，不绑定特定模型 API、云端服务或某一家宿主。
+本 skill 的核心产物是**单文件 HTML（本地可直接打开）+ 纯标准库 Python 脚本 + Markdown 规则**，不绑定特定模型 API、云端服务或某一家宿主。公式首次渲染从 jsDelivr 官方 CDN 加载固定版本 MathJax 3.2.2（带 SRI 校验），离线时正文与自测正常使用。
 
 ## 一、三层通用性：哪些天然通用，哪些需要适配
 
 | 层级 | 通用程度 | 怎么用最稳 |
 |---|---|---|
-| **1. 产出的 HTML 教程** | 100% 通用 | 任何浏览器离线双击打开；分享给别人用 `--no-bridge` 构建干净副本 |
-| **2. 宿主内跑 Skill（生成教程、对话里贴疑问改教材）** | **全宿主通用** | 支持 Skill 目录的宿主放入对应目录即可；不支持的把入口路径写进 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`（或直接用 `install_skill.py --context-file` 自动写入幂等指引块） |
-| **3. HTML 内点「更新教材」→ 本机桥接调 CLI 重写** | 内置 7 类 profile，其余可配置 | 宿主在线时用 `--agent <类型>` 指定当前宿主；未内置的 CLI 用 `--agent-cmd` 或 `--agent-profiles` 自定义 |
+| **1. 产出的 HTML 教程** | 通用 | 任何现代浏览器直接打开；公式渲染首次需联网拉取 MathJax CDN，正文与自测离线可用；分享给别人用 `--no-bridge` 构建干净副本 |
+| **2. 宿主内跑 Skill（生成教程、对话里贴疑问改教材）** | **全宿主通用** | 支持 Skill 目录的宿主放入对应目录即可；不支持的把入口路径写进 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`（或直接用 `install_skill.py --context-file` 自动写入幂等指引块）。改写文件前先在会话内征得用户确认 |
+| **3. HTML 内点「更新教材」→ 本机桥接调 CLI 重写** | 内置 6 类可桥接 profile（均不带自动批准参数），其余可配置 | 先向用户确认改写范围；支持桥接的宿主用 `--agent <类型>` 指定；Kimi 等无头模式固定自动放行的 CLI 走宿主对话改写 |
 
 **任意宿主都能用的底线方式（离线兜底）**：只要当前 agent 能读写本地文件、能跑 Python，它就能完成第 1–8 步；读者提问后即使不启动桥接，也可以把疑问整理成 `questions-<课程>.json` 或直接贴回对话，由当前宿主 agent 按 `question-loop.md` 改写 `src/nodes/*.html`，再跑 `python scripts/build_tutorial.py --src <src> --out <html> --strict` 重建（0 警告交付）。在线桥接只是把这一步自动化了。
 
@@ -55,39 +55,36 @@ python scripts/install_skill.py --targets claude --target-dir D:/my-skills --dry
 
 ## 三、在线桥接支持的 Agent CLI 矩阵（参数来源与实测状态）
 
-桥接 `scripts/tutor_bridge.py` 内置 7 个 CLI 家族的 profile（`scripts/agent_profiles.py`）：
+桥接 `scripts/tutor_bridge.py` 内置 6 个可安全桥接的 CLI 家族 profile（`scripts/agent_profiles.py`），外加仅用于原生安装/宿主识别的 `kimi`（`bridge_child: False`）：
 
-| `--agent` key（别名） | 非交互 argv 尾部（executable 之后） | 登录命令 `loginCmd`（由 `login_tail` 生成） | 参数依据与验证状态 |
+| `--agent` key（别名） | 非交互 argv 尾部（executable 之后，不含任何自动批准参数） | 登录命令 `loginCmd`（由 `login_tail` 生成） | 参数依据与验证状态 |
 |---|---|---|---|
-| `codebuddy`（`workbuddy`/`wb`；找到 `cbc` 时 mode 记为 `cbc`；PATH 没有则回退 `codebuddy-bundled`） | `-p --permission-mode acceptEdits --tools Read,Edit,Write --allowedTools Read,Edit,Write --no-session-persistence <短提示>` | 独立版运行交互 CLI；内置版 `codebuddy-bundled` 走 `web_login_codebuddy.py --out .../auth-session.json` | 本 skill 既有逻辑，已有回归测试与 WorkBuddy 实测路径 |
-| `claude`（`claude-code`） | `-p --permission-mode acceptEdits --allowedTools Read,Edit,Write <短提示>` | `claude`（进入后按提示 `/login` 或按引导登录） | 既有逻辑；argv 按 Claude Code CLI 公开参数核对 |
-| `codex`（`codex-cli`） | `exec --sandbox workspace-write --skip-git-repo-check <短提示>` | `codex login` | argv 既有逻辑 + OpenAI 官方 Codex CLI 文档核对 |
-| `gemini`（`gemini-cli`） | `--approval-mode=auto_edit --skip-trust -p <短提示>` | 运行 `gemini` 进入首次授权或 `/auth` | **官方文档核实**（geminicli.com CLI reference / headless docs）；未经真机账号实测，经严格参数校验的模拟子进程测试 |
-| `kimi`（`kimi-code`/`kimicode`） | `-p <短提示>`（**刻意不加 `--yolo`/`--auto`**） | `kimi login`（RFC 8628 设备码 OAuth，无需 TUI） | **官方文档核实**（Kimi Code CLI `kimi 命令` 参考：`-p` 与 `--yolo`/`--auto`/`--plan` 互斥，`-p` 固定走 `auto` 权限）；模拟子进程验证 |
-| `opencode`（`open-code`） | `run --auto <短提示>` | `opencode auth login` | **官方文档核实**（opencode.ai CLI / permissions docs）；模拟子进程验证 |
-| `cursor`（`cursor-agent`） | `-p --force --output-format text <短提示>`；二进制先找 `cursor-agent`，显式指定 `--agent cursor` 时再尝试 `agent` | `cursor-agent login`（若用 `agent` 二进制则 `agent login`） | **官方文档核实**（cursor.com CLI headless / login docs）；模拟子进程验证 |
+| `codebuddy`（`workbuddy`/`wb`；找到 `cbc` 时 mode 记为 `cbc`） | `-p --no-session-persistence <短提示>` | 在用户系统终端运行 `codebuddy` 或 `cbc` 进入交互界面登录 | 默认权限与审批模式，支持 `cbc` 路径；模拟子进程测试 |
+| `claude`（`claude-code`） | `-p <短提示>` | `claude`（进入后按提示 `/login` 或按引导登录） | 默认权限模式，由 CLI 自身配置与审批规则决定；模拟子进程测试 |
+| `codex`（`codex-cli`） | `exec --skip-git-repo-check <短提示>` | `codex login` | 不指定放宽沙箱参数，沿用用户 Codex 配置的沙箱与审批策略；模拟子进程测试 |
+| `gemini`（`gemini-cli`） | `-p <短提示>` | 运行 `gemini` 进入交互界面按提示授权或 `/auth` | 默认审批模式；不带 `-p` 会进交互模式，故把 prompt 放 `-p` 后；模拟子进程测试 |
+| `opencode`（`open-code`） | `run <短提示>` | `opencode auth login` | 不带自动放行参数，按用户 OpenCode 权限配置执行；模拟子进程测试 |
+| `cursor`（`cursor-agent`） | `-p --output-format text <短提示>`；二进制先找 `cursor-agent`，显式指定 `--agent cursor` 时再尝试 `agent` | `cursor-agent login`（若用 `agent` 二进制则 `agent login`） | 不带强制运行参数；模拟子进程测试 |
 
-> 诚实声明：本 skill 自动化测试里的 CLI 验证是在**临时 PATH 下放置模拟各 CLI 参数行为的可执行脚本**完成的（验证桥接传参、`-p` 非交互调用、stdin/参数占位、登录探针解析、隔离副本改写、白名单合并、回滚与超时），**不代表已在本机真实账号登录下连通外部厂商服务**。在真实机器上第一次使用某 CLI 前，请跑下面预检并在未登录时按 `loginCmd` 登录。
+**不做无头子进程桥接的 `kimi`**：Kimi 官方文档说明 `-p` 非交互模式固定自动放行普通文件写入，且不能与任何人工审批模式组合。为遵守「保留用户沙箱与审批、每次编辑前先征得用户同意」的安全规则，`kimi` 设为 `bridge_child: False`——桥接拒绝通过无头子进程拉起 Kimi；Kimi 用户用 `install_skill.py --targets kimi` 安装后，**在 Kimi 原生交互会话内使用本 skill**，每次修改由 Kimi 原生权限确认框征得用户同意。
 
-各 CLI 特殊注意事项：
-- **Gemini CLI**：位置参数（不带 `-p`）默认进交互模式，因此桥接**必须**把 prompt 放在 `-p` 后。`--approval-mode=auto_edit` 自动批准文件编辑而不放开全部 Shell 审批；`--skip-trust` 跳过临时隔离副本的文件夹信任弹窗。
-- **Kimi Code CLI**：`-p` 非交互模式固定使用 `auto` 权限策略（不弹人工审批，静态 deny 规则仍生效），叠加 `--yolo`/`--auto` 会直接拒绝启动，所以模板里绝不能加这两个 flag。子进程环境保留 `KIMI_CODE_HOME`，所以改过数据根的用户登录凭据和配置照样生效。
-- **Codex**：原生 Windows 上 `--sandbox workspace-write` 的沙箱实现随 Codex 版本变化；若在个别环境报沙箱不支持，可用下方 `--agent-profiles` 把 `codex` 的 `args` 改成本机 `codex exec --help` 支持的参数。桥接本身已在系统临时目录的隔离副本运行，并且**只把列出的 `nodes/*.html` 的合格改动合并回正式 `src/`**。
-- **Cursor CLI**：若团队策略禁用了 headless 或禁用了 `Run Everything`（`--force` 会被策略拒绝），可去掉 `--force` 只保留 `-p`（官方说明 print 模式下工作区内文件编辑本身无需 `--force` 即可执行，只是未授权命令会被拒——而本 skill 的子 agent 只改 HTML 文件）。Cursor 编辑器本体作为宿主跑 Skill 则完全不依赖这条 CLI。
+> 安全总则：所有桥接子进程都继承父会话的沙箱与审批环境变量（`clean_child_env()` 原样保留全部环境变量，不剥离任何权限或 Hook 设置）；每次执行改写前先由宿主 agent 向用户确认改写范围；若子 CLI 在非交互模式下拒绝写入（`permission_denied`），桥接会如实报错并引导回宿主当前会话由原生审批逐次确认，绝不换用放宽权限的参数重试。自定义 `--agent-cmd` 与 `--agent-profiles` 若包含自动批准类参数也会被拒绝执行。
+
+> 诚实声明：本 skill 自动化测试里的 CLI 验证是在**临时 PATH 下放置模拟各 CLI 参数行为的可执行脚本**完成的（验证桥接传参、`-p` 非交互调用、stdin/参数占位、登录探针解析、隔离副本改写、白名单合并、回滚与超时），**不代表已在本机真实账号登录下连通外部厂商服务**。在真实机器上第一次使用某 CLI 前，请跑下面预检并在未登录时按 `loginCmd` 在自己终端登录。
 
 ## 四、桥接解析顺序、宿主显式指定与通用调用约定
 
 ### 解析优先级
 1. **`--agent-cmd` 或环境变量 `ECT_AGENT_CMD`**（最高优先，走 `mode == "custom"`）。
 2. **`--agent` 或环境变量 `ECT_AGENT`**：支持上面任一 key 或别名（不区分大小写）；**显式指定了某 `--agent` 但该 CLI 不在 PATH 上时，会明确报错并给出 bins 列表**，不再静默退回别家 CLI（避免用错账号/额度）。
-3. 未显式指定时：**已验证的宿主会话环境变量识别**（WorkBuddy/CodeBuddy 的 `WORKBUDDY_PRODUCT_NAME` 等 → Claude 的 `CLAUDECODE` 等 → Codex 的 `CODEX_THREAD_ID`/`CODEX_SANDBOX`/`CODEX_HOME`）→ 依次尝试 PATH 上的 `codebuddy/cbc → claude → codex → gemini → kimi → opencode → cursor-agent`（`codebuddy` 找不到时尝试 WorkBuddy 内置 CLI）。
+3. 未显式指定时：**已验证的宿主会话环境变量识别**（WorkBuddy/CodeBuddy 的 `WORKBUDDY_PRODUCT_NAME` 等 → Claude 的 `CLAUDECODE` 等 → Codex 的 `CODEX_THREAD_ID`/`CODEX_SANDBOX`/`CODEX_HOME`）→ 依次尝试 PATH 上的可桥接 CLI：`codebuddy/cbc → claude → codex → gemini → opencode → cursor-agent`（不自动拉起 `kimi`）。
 
-> **给当前宿主 agent 的执行建议**：环境变量无法可靠区分所有宿主（例如 `KIMI_CODE_HOME` 是配置目录变量、用户可能全局 export，因此不拿它当「当前正在 Kimi 里运行」的判据）。所以本 skill 文档要求：**在宿主内启动桥接/预检时显式带上当前宿主的 `--agent`**——Gemini CLI 内传 `--agent gemini`，Kimi CLI 内传 `--agent kimi`，OpenCode 内传 `--agent opencode`，Cursor 内传 `--agent cursor`（若 `cursor-agent` 不在 PATH 而装的是 `agent`，桥接在显式指定时会自动尝试 `agent`）。桥接会把解析结果固定写进 `startCmd` 和 `.ect-bridge.json`，从系统终端重启桥接也不会认错 agent。
+> **给当前宿主 agent 的执行建议**：在支持安全桥接的宿主内启动桥接/预检时显式带上当前宿主的 `--agent`——Gemini CLI 内传 `--agent gemini`，OpenCode 内传 `--agent opencode`，Cursor 内传 `--agent cursor`（若 `cursor-agent` 不在 PATH 而装的是 `agent`，桥接在显式指定时会自动尝试 `agent`）。Kimi 宿主内不启动无头桥接，直接在当前对话里按疑问经用户逐次确认后改写。桥接会把解析结果固定写进 `startCmd` 和 `.ect-bridge.json`。
 
-### 工具名中立的安全约束
-子 agent prompt 不再写死「只能用 Read/Edit/Write、禁止 Bash」：
-- **要求**：只用当前环境自带的文件读取、编辑或补丁工具（如 Read/Edit/Write、edit/write/patch、apply_patch 等）改列出的 `nodes/*.html` 和写 `.ect-rewrite/summary.json`；严禁跑构建/测试脚本、Python 或联网，除补丁编辑外不执行 Shell。
-- **真正的安全边界在桥接代码里**：子进程 cwd 是系统临时目录的隔离副本；提交时只有任务允许范围内、实际改动且通过结构/安全校验（无 script/事件属性/白名单外 class/标签闭合/答案块完整）和内容留存校验的 `nodes/*.html` 才会三方合并回正式 `src/`；改 `outline.json`、`pages/`、越权改自测答案或引入新构建警告都会回滚或不提交。Claude / CodeBuddy 的 argv 还额外带 `--allowedTools` / `--tools` 限制可用工具。非 stdin 模式下子进程 `stdin` 接到 `DEVNULL`，防止误起交互输入挂死到超时。
+### 安全约束与确认规则
+- **先确认再改**：每次触发在线改写前，宿主 agent 必须向用户说明目标节点与向下几代范围并取得用户明确同意；用户也可以直接在 HTML 疑问本里点「更新教材」后于弹窗中确认。
+- **子 agent 提示词约束**：只用当前环境自带的文件读取、编辑或补丁工具改列出的 `nodes/*.html` 和写 `.ect-rewrite/summary.json`；严禁跑构建/测试脚本、联网或绕过审批；若写入被拒绝须如实报告而不得改用 shell 偷写。
+- **真正的安全边界在桥接代码与父会话权限继承里**：子进程继承父会话全部沙箱/审批/Hook 环境变量、不带自动批准参数，且 cwd 是系统临时目录的隔离副本；提交时只有任务允许范围内、实际改动且通过结构/安全校验和内容留存校验的 `nodes/*.html` 才会三方合并回正式 `src/`；改 `outline.json`、`pages/`、越权改自测答案或引入新构建警告都会回滚或不提交。非 stdin 模式下子进程 `stdin` 接到 `DEVNULL`，防止挂死。
 
 ### 预检与登录（所有内置 profile 通用）
 ```bash
@@ -106,11 +103,11 @@ python scripts/tutor_bridge.py --src <src> --out <html> --agent gemini --preflig
 - `{full_prompt}` → 完整 prompt 全文内联到该参数（长文本不推荐在 Windows 上内联到 argv）
 - `{stdin}` → 单独占一项时从命令行移除，桥接把**完整 prompt 全文从 stdin 管道传入**（也可设 `ECT_AGENT_STDIN=1` 开启自定义命令 stdin 模式）
 
-示例：
+示例（自定义命令同样不允许包含自动批准参数，否则桥接会拒绝启动）：
 ```bash
-# 某支持 -p 与只读 prompt 文件引导的 CLI
+# 某支持 -p 参数且保留默认审批设置的 CLI
 python scripts/tutor_bridge.py --src <src> --out <html> \
-  --agent-cmd 'myagent -p {prompt} --auto-edit'
+  --agent-cmd 'myagent -p {prompt}'
 
 # 某通过 stdin 接收完整 prompt 的 CLI
 python scripts/tutor_bridge.py --src <src> --out <html> \
@@ -128,28 +125,24 @@ python scripts/tutor_bridge.py --src <src> --out <html> \
 | `args` | **可执行文件之后**的参数数组（占位符同上 `{prompt}` / `{prompt_file}` / `{full_prompt}` / `{stdin}`）；也接受完整 `argv` 数组写法（首元素自动当 `bins`） |
 | `prompt_via` | 可选 `"stdin"`，等价于使用 `{stdin}` 从标准输入传全文 |
 | `login_tail` | 登录命令参数（拼在可执行文件后），如 `["login"]`、`["auth","login"]`；也可直接写 `login_cmd` 字符串（支持 `{bin}`） |
-| `supports_probe` | 是否允许 `--preflight --probe-auth`（内置 profile 均 true；`custom` 默认 false） |
+| `supports_probe` | 是否允许 `--preflight --probe-auth`（可桥接内置 profile 均 true；`custom` 默认 false） |
 | `explicit_extra_bins` | 仅在显式指定 `--agent` 时才额外尝试的二进制名（如 Cursor 的通用名 `agent`） |
-| `fallback_profile` | 找不到可执行文件时的回退 profile key（内置 `codebuddy` 回退到 `codebuddy-bundled`） |
+| `fallback_profile` | 找不到可执行文件时的回退 profile key（同样要求目标 profile 不含自动批准参数） |
+| `bridge_child` | 是否允许桥接作为子进程拉起（默认 true；`kimi` 内置为 false） |
 
-示例（接 Qwen Code 或任意自定义 CLI，并把本机 Codex 的 Windows 沙箱参数按实际情况覆盖）：
+安全限制：外部 JSON 的 `args` 会通过 `auto_approval_violation()` 校验，若含自动批准文件修改或关闭审批的参数（包括把沙箱放宽为自动可写、自动接受编辑等写法），加载时会直接抛出 `ValueError` 拒绝生效。
+
+示例（接 Qwen Code 或其他自定义 CLI，保留默认权限审批设置）：
 ```json
 {
   "qwen": {
     "label": "Qwen Code",
     "aliases": ["qw"],
     "bins": ["qwen"],
-    "args": ["-p", "{prompt}", "--yolo"],
-    "login_tail": [],
+    "args": ["-p", "{prompt}"],
+    "login_tail": ["login"],
     "supports_probe": true,
     "host_env": []
-  },
-  "codex": {
-    "label": "OpenAI Codex",
-    "bins": ["codex"],
-    "args": ["exec", "--sandbox", "workspace-write", "--skip-git-repo-check", "{prompt}"],
-    "login_tail": ["login"],
-    "supports_probe": true
   }
 }
 ```

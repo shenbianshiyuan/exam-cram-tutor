@@ -19,7 +19,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 TEMPLATE = Path(__file__).resolve().parent.parent / "assets" / "template.html"
-MATHJAX_JS = Path(__file__).resolve().parent.parent / "assets" / "mathjax-tex-svg.js"
+MATHJAX_CDN_URL = "https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js"
+MATHJAX_CDN_SRI = "sha384-KKWa9jJ1MZvssLeOoXG6FiOAZfAgmzsIIfw8BXwI9+kYm0lPCbC6yTQPBC00F1/L"
 IMP_LABEL = {3: "必考", 2: "高频", 1: "常规", 0: "了解"}
 STARS_FALLBACK = {3: 5, 2: 4, 1: 2, 0: 1}
 
@@ -1408,11 +1409,12 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
     )
 
     tpl = TEMPLATE.read_text(encoding="utf-8")
-    mathjax_tag = ""
-    if MATHJAX_JS.is_file():
-        js_code = MATHJAX_JS.read_text(encoding="utf-8")
-        js_code = re.sub(r"</script", r"<\\/script", js_code, flags=re.I)
-        mathjax_tag = '<script data-mathjax="tex-svg">\n' + js_code + '\n</script>'
+    # Load pinned MathJax from the official jsDelivr CDN with SRI verification
+    # instead of bundling minified JavaScript in the skill package.
+    mathjax_tag = (
+        '<script src="%s" integrity="%s" crossorigin="anonymous"></script>'
+        % (MATHJAX_CDN_URL, MATHJAX_CDN_SRI)
+    )
     repl = {
         "{{MATHJAX_TAG}}": mathjax_tag,
         "{{THEME_CSS}}": build_theme_css(outline.get("theme")),
