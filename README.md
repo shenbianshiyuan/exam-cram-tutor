@@ -288,7 +288,7 @@ python scripts/subtree.py --src <src> --tree
 
 欢迎使用和提意见！无论是 **Skill 生成流程不好用、构建报错、桥接连不上某个 CLI、参数模板需要更新**，还是功能建议，都欢迎反馈：
 
-- **GitHub Issues（推荐，便于公开追踪与去重）**：<https://github.com/shenbianshiyuan/issues>（已附 Issue 模板）
+- **GitHub Issues（推荐，便于公开追踪与去重）**：<https://github.com/shenbianshiyuan/exam-cram-tutor/issues>（已附 Issue 模板）
 - **邮件反馈**：<mailto:3076687299@qq.com>（标题建议写 `[exam-cram-tutor] 简要问题描述`）
 
 反馈时请尽量附上以下信息，能大幅加快定位：
