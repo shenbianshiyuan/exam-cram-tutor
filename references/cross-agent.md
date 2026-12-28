@@ -7,7 +7,7 @@
 | 层级 | 通用程度 | 怎么用最稳 |
 |---|---|---|
 | **1. 产出的 HTML 教程** | 通用 | 任何现代浏览器直接打开；公式渲染首次需联网拉取 MathJax CDN，正文与自测离线可用；分享给别人用 `--no-bridge` 构建干净副本 |
-| **2. 宿主内跑 Skill（生成教程、对话里贴疑问改教材）** | **全宿主通用** | 支持 Skill 目录的宿主放入对应目录即可；不支持的把入口路径写进 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md`（或直接用 `install_skill.py --context-file` 自动写入幂等指引块）。改写文件前先在会话内征得用户确认 |
+| **2. 宿主内跑 Skill（生成教程、对话里贴疑问改教材）** | **全宿主通用** | 支持 Skill 目录的宿主放入对应目录即可；不支持 Skill 目录的宿主，如需在 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` 里加入口指引，**必须先征得用户明确同意**：先用 `install_skill.py --dry-run --context-file ...` 把目标路径和将写入的指引块展示给用户确认，再正式写入（绝不默认自动写入用户配置）。改写文件前先在会话内征得用户确认 |
 | **3. HTML 内点「更新教材」→ 本机桥接调 CLI 重写** | 内置 6 类可桥接 profile（均不带自动批准参数），其余可配置 | 先向用户确认改写范围；支持桥接的宿主用 `--agent <类型>` 指定；Kimi 等无头模式固定自动放行的 CLI 走宿主对话改写 |
 
 **任意宿主都能用的底线方式（离线兜底）**：只要当前 agent 能读写本地文件、能跑 Python，它就能完成第 1–8 步；读者提问后即使不启动桥接，也可以把疑问整理成 `questions-<课程>.json` 或直接贴回对话，由当前宿主 agent 按 `question-loop.md` 改写 `src/nodes/*.html`，再跑 `python scripts/build_tutorial.py --src <src> --out <html> --strict` 重建（0 警告交付）。在线桥接只是把这一步自动化了。
@@ -44,14 +44,14 @@ python scripts/install_skill.py --targets claude,codex,gemini,kimi,opencode,curs
 # 一次装进通用共享目录 ~/.agents/skills（适配 5 家）
 python scripts/install_skill.py --targets shared-agents
 
-# 项目级安装 + 在项目 AGENTS.md 写入引导块（支持 markers 幂等更新，不会重复追加）
-python scripts/install_skill.py --targets claude,codex --scope project --project-dir . --context-file ./AGENTS.md
+# 项目级安装 + 在 AGENTS.md 写入引导块：必须先用 --dry-run 预览并经用户明确同意后才去掉 --dry-run 执行
+python scripts/install_skill.py --targets claude,codex --scope project --project-dir . --context-file ./AGENTS.md --dry-run
 
 # 只想在指定目录生成 / 预览 / 用软链接
 python scripts/install_skill.py --targets claude --target-dir D:/my-skills --dry-run
 ```
 
-安全规则：复制安装自动排除 `__pycache__`、`*.pyc`、`.git`、`.ect-bridge.json`、`.ect-rewrite`；**与源内容完全一致的重复安装自动识别为 `already_installed` 跳过（幂等，退出码 0）**；目标内容有差异时不加 `--force` 绝不覆盖（跳过并以退出码 3 报告）；`--force` 覆盖前先备份并校验备份 `SKILL.md` 存在，先写临时目录再原子改名。`--link` 软链在 Windows 权限不足时自动回退为复制并提示。脚本在多个目标下写同一个 `--context-file` 时只写一次。
+安全规则：复制安装自动排除 `__pycache__`、`*.pyc`、`.git`、`.ect-bridge.json`、`.ect-rewrite`；**与源内容完全一致的重复安装自动识别为 `already_installed` 跳过（幂等，退出码 0）**；目标内容有差异时不加 `--force` 绝不覆盖（跳过并以退出码 3 报告）；`--force` 覆盖前先备份并校验备份 `SKILL.md` 存在，先写临时目录再原子改名。`--link` 软链在 Windows 权限不足时自动回退为复制并提示。脚本在多个目标下写同一个 `--context-file` 时只写一次。**授权硬规则：凡涉及 `--context-file` 写入（创建或修改 `AGENTS.md`/`CLAUDE.md` 等文件）或 `--force` 覆盖已有目录，宿主 agent 都必须先加 `--dry-run` 运行并把将写入的文件路径和文本预览展示给用户，取得用户明确同意后才可以去掉 `--dry-run` 执行；绝不在用户未同意时自动写入这些配置文件。**
 
 ## 三、在线桥接支持的 Agent CLI 矩阵（参数来源与实测状态）
 
@@ -79,7 +79,7 @@ python scripts/install_skill.py --targets claude --target-dir D:/my-skills --dry
 2. **`--agent` 或环境变量 `ECT_AGENT`**：支持上面任一 key 或别名（不区分大小写）；**显式指定了某 `--agent` 但该 CLI 不在 PATH 上时，会明确报错并给出 bins 列表**，不再静默退回别家 CLI（避免用错账号/额度）。
 3. 未显式指定时：**已验证的宿主会话环境变量识别**（WorkBuddy/CodeBuddy 的 `WORKBUDDY_PRODUCT_NAME` 等 → Claude 的 `CLAUDECODE` 等 → Codex 的 `CODEX_THREAD_ID`/`CODEX_SANDBOX`/`CODEX_HOME`）→ 依次尝试 PATH 上的可桥接 CLI：`codebuddy/cbc → claude → codex → gemini → opencode → cursor-agent`（不自动拉起 `kimi`）。
 
-> **给当前宿主 agent 的执行建议**：在支持安全桥接的宿主内启动桥接/预检时显式带上当前宿主的 `--agent`——Gemini CLI 内传 `--agent gemini`，OpenCode 内传 `--agent opencode`，Cursor 内传 `--agent cursor`（若 `cursor-agent` 不在 PATH 而装的是 `agent`，桥接在显式指定时会自动尝试 `agent`）。Kimi 宿主内不启动无头桥接，直接在当前对话里按疑问经用户逐次确认后改写。桥接会把解析结果固定写进 `startCmd` 和 `.ect-bridge.json`。
+> **给当前宿主 agent 的执行建议**：**仅在用户明确同意开启网页在线桥接后**才启动桥接或运行桥接预检（未同意时不要自动启动）；启动桥接/预检时显式带上当前宿主的 `--agent`——Gemini CLI 内传 `--agent gemini`，OpenCode 内传 `--agent opencode`，Cursor 内传 `--agent cursor`（若 `cursor-agent` 不在 PATH 而装的是 `agent`，桥接在显式指定时会自动尝试 `agent`）。Kimi 宿主内不启动无头桥接，直接在当前对话里按疑问经用户逐次确认后改写。桥接会把解析结果固定写进 `startCmd` 和 `.ect-bridge.json`。
 
 ### 安全约束与确认规则
 - **先确认再改**：每次触发在线改写前，宿主 agent 必须向用户说明目标节点与向下几代范围并取得用户明确同意；用户也可以直接在 HTML 疑问本里点「更新教材」后于弹窗中确认。

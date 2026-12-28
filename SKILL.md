@@ -42,7 +42,7 @@ license: MIT
 | 5 | **考点整合**：结合考频与知识依赖整合为 15–40 个正式考点，先修点单独标出（不进树），0 级/战略放弃定稿进 `dropped`；校准分值归属，回填 `analysis.shares` 与全卷折算总分 `analysis.totalPts` | `kp-consolidation.md`、`dropped` 定稿、`shares/totalPts` | `learner-assessment.md` §1–2、`exam-analysis.md` §2 |
 | 6 | **建知识树 → 确认 ★闸门**：按依赖分 6–12 章（不照抄目录），按第 4 步规则给每节点落 `mode`；展示「树+星+mode+放弃清单+抢分路径」确认后动笔（豁免见上文） | `outline.json` 的 `pages`（章节直接写这里，含节点 `mode`，不建 `chapters/`）、`scorePath` | `exam-analysis.md` §3–4 |
 | 7 | **逐节点写内容**：一节点一 `nodes/kp-*.html` 三块片段；另写指南页、模拟卷（整合未用真题，不足按重点选课后习题/课件/作业题补足并如实标注）、速记卡；考频页只写两个空容器 | `nodes/*.html`、`pages/{guide,analysis,mock,cards}.html`、`scorePath` | `writing-guide.md`、`html-components.md` |
-| 8 | **构建交付（默认接桥接）**：`build_tutorial.py` 必须 `--strict` 达退出码 0、`no warnings`；本机学习当场完成预检 `--preflight --probe-auth` 与后台启动桥接（见「更新教材」节） | `<课程>-期末速成教程.html`（含 `__ECT_BRIDGE__`） | 本文件 §脚本、§更新教材 |
+| 8 | **构建交付（桥接先问再开）**：`build_tutorial.py` 必须 `--strict` 达退出码 0、`no warnings`；**启动桥接前必须先征得用户明确同意**，同意后才跑预检与后台启动桥接；未同意时交付普通 HTML 并说明对话内改写与稍后开启方式（见「更新教材」节） | `<课程>-期末速成教程.html` | 本文件 §脚本、§更新教材 |
 | 9 | **提问 → 重写**：在线走 HTML 疑问本「更新教材」（桥接隔离改写 `kp`+向下 `rewriteDepth` 默认 2 代并自动刷新）；离线贴回疑问走离线重写；纯分享件只提示不可更新 | `revisions.json`、改 `nodes/*.html`、重建 HTML | `question-loop.md` |
 
 **流程纪律**：两道闸门之外不要中途停下来问「要不要继续」，一路做完；跳过闸门也必须在交付里写明所用目标分、基础假设与放弃清单。
@@ -73,12 +73,12 @@ python -m unittest discover -s tests -v
 python scripts/subtree.py --src <src> --kp kp-1-2 [--depth 2] [--with-html]
 python scripts/subtree.py --src <src> --find 时间复杂度 | --tree
 
-# 本机常驻桥接（Ctrl+C 停止）与预检
-python scripts/tutor_bridge.py --src <src> --out <html> [--port 8765] [--agent codebuddy|claude|codex|gemini|kimi|opencode|cursor] [--agent-cmd "<命令>"] [--agent-profiles <json>]
+# 本机常驻桥接（Ctrl+C 停止）与预检 —— 仅在向用户说明并征得用户明确同意启动桥接后运行（不默认自启）
+python scripts/tutor_bridge.py --src <src> --out <html> [--port 8765] [--agent codebuddy|claude|codex|gemini|opencode|cursor] [--agent-cmd "<命令>"] [--agent-profiles <json>]
 python scripts/tutor_bridge.py --src <src> --out <html> [--agent <宿主>] --preflight [--probe-auth]
 python scripts/tutor_bridge.py --list-agents
 
-# 跨 agent 安装本 skill 到各家目录（--force 覆盖前自动备份）
+# 从本地包目录复制安装本 skill（先 --dry-run 预览；--force 覆盖与 --context-file 写入前必须先向用户展示预览并征得明确同意）
 python scripts/install_skill.py [--targets auto|all|shared-agents|claude,codex,...] [--scope user|project] [--force] [--dry-run] [--context-file <AGENTS.md>]
 ```
 
@@ -126,26 +126,28 @@ python scripts/install_skill.py [--targets auto|all|shared-agents|claude,codex,.
 
 ## 「更新教材」：本机桥接与权限规则
 
-- **本机学习默认接桥接**：在读者自己电脑上生成/重建教程，默认启动 `scripts/tutor_bridge.py`（生成随机 token 注入 HTML `__ECT_BRIDGE__`；浏览器不调模型、不存 API key），不需用户先开口要求。
+- **先征得用户同意再启动桥接（启动前必问，绝不自动自启）**：在读者自己电脑上生成教程时，**未经用户明确同意，绝不自动运行预检、绝不启动 `scripts/tutor_bridge.py` 常驻后台进程、绝不无头拉起其他 agent CLI**。交付前你应当主动问用户一句：「是否开启网页内的在线『更新教材』？开启后会启动一个只监听本机 127.0.0.1 的本地桥接进程，你在网页点击更新并确认范围时，由你本机的 <agent> 命令行以非交互方式改写指定小节并自动刷新网页。」**只有用户明确同意开启后**，才执行下方的预检与后台启动桥接（桥接启动时会自动把 HTML 重建为带 `__ECT_BRIDGE__` 的完整在线版本）。若用户说不用开或暂未回答，照常 `--strict` 交付普通 HTML，说明把疑问贴回当前对话即可改写，并把启动命令 `python scripts/tutor_bridge.py --src <src> --out <html>` 留给用户备用（以后用户自己运行该命令或再次明确同意后由你启动桥接，同样会自动把网页升级为可在线更新版本）。
 - **显式带当前宿主 `--agent`**：桥接子进程内置支持 `codebuddy`（含 `cbc` 命令名）、`claude`、`codex`、`gemini`、`opencode`、`cursor`（别名见 `references/cross-agent.md`）。**`kimi` 不接入桥接子进程**（Kimi 官方无头 `-p` 模式固定自动放行普通文件写入、不支持叠加人工审批），Kimi 用户直接用 `install_skill.py --targets kimi` 安装到原生交互会话内使用，或按离线对话流程在当前会话里经用户逐次确认后改写。解析顺序：`--agent-cmd`/`ECT_AGENT_CMD` → `--agent`/`ECT_AGENT`（显式指定但没装该 CLI 会明确报错，不偷换别家）→ 宿主环境变量 → PATH 探测。解析结果会固定进 `startCmd` 与 `<src>/.ect-bridge.json`；之后普通 `build_tutorial.py` 重建自动保留桥接配置（换 token/端口由桥接重启负责）。
+- **安装与配置写入先问用户（同样强制）**：运行 `scripts/install_skill.py` 前建议先 `--dry-run` 预览目标目录；涉及 `--force` 覆盖安装或任何 `--context-file`（向 `AGENTS.md` / `CLAUDE.md` / `GEMINI.md` 等上下文文件写入引导块）时，**必须先用 `--dry-run` 向用户展示目标文件路径和将写入的文本内容、取得用户明确同意后**才去 `--dry-run` 正式写入，绝不默认自动修改用户配置文件。
 - **先问用户、保留沙箱与审批（最高优先级，绝不可绕过）**：
   - 触发任何文件改写（无论网页在线桥接还是当前对话离线改写）前，**必须先向用户说明拟改写的知识点范围（目标节点及向下几代）并取得用户明确同意**，再开始改写。
   - 桥接子进程**不携带任何自动批准或跳过审批参数**，并**原样继承父会话的沙箱、审批与权限环境变量**（`clean_child_env()` 不删除任何沙箱/审批/Hook 变量）。自定义 `--agent-cmd` 或 `--agent-profiles` 若包含自动批准参数也会被桥接直接拒绝执行。
   - 若子 CLI 在非交互模式下因审批限制拒绝写入（`permission_denied`），**绝不尝试绕过**（不得换用自动批准参数或改用其他命令偷写文件）；改为在**当前宿主对话内**由你（宿主 agent）把拟修改内容展示给用户，走宿主**原生权限确认弹窗逐次征求用户同意后修改**。
   - 宿主本身支持直接在会话内编辑（如 Claude Code、Cursor、WorkBuddy、Kimi 原生会话）时，最推荐优先走当前对话改写，用户能在原生界面逐次确认每一次编辑。
-- **第 8 步交付前当场完成两件事**（不要留到用户以后点「更新教材」才暴露）：
+- **仅在用户已明确同意开启桥接后，当场完成这两步**（用户未同意则不运行以下命令）：
   1. 跑 `python scripts/tutor_bridge.py --src <src> --out <html> --agent <当前宿主> --preflight --probe-auth`（Kimi 等不做无头桥接的宿主可跳过常驻桥接，直接用当前会话对话改写）；若被宿主沙箱拦截，当场走原生权限申请请用户授权。
-  2. 用**宿主后台任务机制**（如 `run_in_background`）启动常驻桥接（带 `--agent`）。**禁止**用一次性脚本 `Popen` 后立刻退出父进程制造孤儿进程（沙箱内后续子 agent 会被拒执行）。若用户拒绝权限，交付 `startCmd` 请其在自己的系统终端运行。
+  2. 用**宿主后台任务机制**（如 `run_in_background`）启动常驻桥接（带 `--agent`，进程只监听 `127.0.0.1`）。**禁止**用一次性脚本 `Popen` 后立刻退出父进程制造孤儿进程（沙箱内后续子 agent 会被拒执行）。若系统权限弹窗被用户拒绝，交付 `startCmd` 请其在自己的系统终端运行。
 - **按预检 JSON 当场处理授权**（完整各 CLI 登录步骤见 `references/question-loop.md` §12 与 `cross-agent.md` §三）：
   - `ok`：直接交付，告知「已接入本机 <agentLabel>，每次点更新教材前仍会向你确认改写范围」。
   - `auth_required`：把 `loginCmd` 提给用户请其在自己电脑的系统终端里运行并交互登录，完成后复跑预检确认 `ok`。各 CLI 登录均在用户自己的终端进行（如 `codex login`、`opencode auth login`、`cursor-agent login`，或 `claude` / `codebuddy` / `gemini` 进入交互界面按提示登录），桥接不会代写凭据文件。WorkBuddy 桌面端用户若不想单独登录 CLI，可直接在当前 WorkBuddy 会话里按疑问走对话改写。用户选择稍后登录时，在交付说明里明确提醒首次更新会引导登录。
   - `permission_denied`：当场说明所需权限并请用户授予，或按上方「先问用户」规则在当前宿主对话内由原生权限弹窗逐次确认改写。
   - `agentReady: false`：告知未找到可桥接的 agent CLI，询问安装哪个或用 `--agent-cmd` / `--agent-profiles` 指定；若是 Kimi 宿主则说明走当前会话对话改写。
   - `timeout` / `unknown`：不卡死交付，但说明首次更新可能需在页面弹窗里引导授权，并确认 HTML 已带 `__ECT_BRIDGE__` 且 `/ping` 返回 `ok:true`。
+- **子进程只在用户主动触发且确认范围后运行**：桥接进程启动本身只做本地文件服务和监听 `127.0.0.1`，不会一启动就拉起 agent CLI；只有当用户在网页里主动点击「更新教材」、并确认改写范围后，桥接才会以非交互方式调起一次本地 agent CLI 改写对应临时副本。除此之外无任何后台定时或自动子进程。
 - **网络与外部资源透明说明**：Python 脚本本身不访问外部账号或第三方业务接口（桥接仅监听本机 `127.0.0.1` 本地回环地址）；生成的 HTML 仅通过标准 `<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" integrity="..." crossorigin="anonymous">` 从 jsDelivr 官方 CDN 加载固定版本 MathJax 3.2.2 渲染公式，不带任何打包压缩 JS 库、不引用其他外部脚本/图片/字体。
 - **子 agent 安全边界**：prompt 约束只用文件读取/编辑工具改指定 `nodes/*.html`、写 `summary.json`，并明确禁止绕过审批；子进程安全同时靠**继承父会话沙箱与审批 + 系统临时目录隔离副本 + 白名单三方合并 + 片段硬门禁/内容留存/增量警告门禁 + 失败全量回滚**。只把 `summary.json` 的 `resolvedIds` 与本轮疑问交集标为已解决；被问且实际改写的 `skim` 节点由桥接升为 `standard`；在线桥接不改 `dropped` 与 `learner-profile.md` 正文（完整链路见 `references/question-loop.md` §3）。
 - **页面弹窗**：连不上桥接、`agent_missing`、`auth_required`、`permission_denied` 都会弹 `#permModal` 给 `startCmd`/`loginCmd` 一键复制与「重试更新」；纯分享件（无 `__ECT_BRIDGE__`）只在状态行提示不可更新。排障细节见 `question-loop.md` §12.2。
-- **唯一分享例外**：只有要发给别人或公开上传时，才单独构建一份 `python scripts/build_tutorial.py --src <src> --out <分享版.html> --no-bridge`；读者自己用的本地主 HTML 始终保留桥接。
+- **分享副本**：要发给别人或公开上传时，单独构建一份 `python scripts/build_tutorial.py --src <src> --out <分享版.html> --no-bridge`，避免把你的本机端口与 token 带给别人；本机自用的 HTML 是否带桥接，取决于用户是否同意并启动过桥接。
 
 ## 质量门禁（交付前自查）
 
@@ -155,7 +157,7 @@ python scripts/install_skill.py [--targets auto|all|shared-agents|claude,codex,.
 - [ ] 指南页严格两个 `.howto` + 数轴（无表格/导语）；`scorePath` 4–8 项指向保留节点；考频页只有两个空容器。
 - [ ] 速记卡每章 2–6 张、总量 12–60 张且 `data-kp` 有效；模拟卷题目不与节点已用题重复（查重无警告）、题号连续、不由 agent 新编冒充真题。
 - [ ] `.pq-src` 真题用真实年份（无年份不写）、仿写无年份；名词块内序 `term-hd → quote → sym → plain`，`.terms` 零新名词省略，字数在统一口径区间内。
-- [ ] 本机学习交付：桥接已后台启动，`/ping` 带 token 返回 `ok:true`，`--preflight`（尽量含 `--probe-auth`）已跑且权限/登录问题已当场向用户提出。
+- [ ] 桥接授权合规：已就「是否开启在线桥接」明确询问用户；**只有用户明确同意后**才跑预检并启动桥接（已启动时确认 `/ping` 带 token 返回 `ok:true`，权限/登录问题已向用户说明）；用户未同意时已正常交付 HTML 并告知对话内改写方法。未在用户未同意的情况下写入任何 `--context-file`。
 - [ ] 若做过重写：既有真题/自测题干、来源、选项、答案键未被静默改动；公开分发件已用 `--no-bridge` 且不含 token、`.ect-rewrite/`、`.ect-bridge.json`。
 
 ## 默认值速查（学情参数不适用「没反对就默认」）

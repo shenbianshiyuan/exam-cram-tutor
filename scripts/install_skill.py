@@ -16,7 +16,8 @@ Examples:
     python scripts/install_skill.py --targets shared-agents
 
     # Project scope (e.g. .claude/skills, .agents/skills in a repo) + optional context-file guide
-    python scripts/install_skill.py --targets claude,codex --scope project --project-dir . --context-file ./AGENTS.md
+    # --context-file writes AGENTS.md/CLAUDE.md: obtain explicit user consent and run --dry-run preview first
+    python scripts/install_skill.py --targets claude,codex --scope project --project-dir . --context-file ./AGENTS.md --dry-run
 
     # Preview without touching anything
     python scripts/install_skill.py --targets claude --dry-run
@@ -250,7 +251,7 @@ def main():
     ap.add_argument("--link", action="store_true", help="用符号链接代替复制（失败自动回退复制；Windows 需开发者模式/权限）")
     ap.add_argument("--force", action="store_true", help="目标已存在时先备份再替换（不加 --force 遇到已存在目录一律跳过）")
     ap.add_argument("--context-file", action="append", default=[],
-                    help="额外向指定 Markdown 引导文件（AGENTS.md / CLAUDE.md / GEMINI.md 等）写入幂等指引块，可重复传")
+                    help="额外向指定 Markdown 引导文件（AGENTS.md / CLAUDE.md / GEMINI.md 等）写入幂等指引块，可重复传（会修改文件：必须事先征得用户明确同意，并先用 --dry-run 预览）")
     ap.add_argument("--dry-run", action="store_true", help="只打印计划，不写任何文件")
     ap.add_argument("--list", action="store_true", help="列出全部支持的目标与目录并退出")
     ap.add_argument("--home", default=None, help="覆盖用户主目录（测试或自定义环境用；默认系统 home）")

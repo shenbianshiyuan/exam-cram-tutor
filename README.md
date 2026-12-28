@@ -8,17 +8,15 @@
 
 一个通用 [Agent Skill](https://agentskills.io)（`SKILL.md` + `references/` + `scripts/` + `assets/`），不绑定特定平台：WorkBuddy / CodeBuddy、Claude Code、Codex、Gemini CLI、Kimi CLI、OpenCode、Cursor 以及其他能「读指令文件 + 读写本地文件 + 跑 Python 3（3.8+，纯标准库）」的 agent 都能装。正文构建与自测判分在本地运行，不需要模型 API key；生成的单文件 HTML 双击即可打开，公式首次渲染通过官方 CDN（MathJax 3.2.2 固定版本 + SRI 校验）联网加载，离线时正文、自测与解析仍可正常查看。在线「更新教材」会调用你本机已登录的 agent CLI，并在改写前先向你确认范围、保留你的沙箱与审批设置。
 
-> ### ✨ 让本机 agent 一句话帮你安装并配好桥接
-> 直接复制下面这段话发给你的本机 agent（把 `shenbianshiyuan` 换成 GitHub 用户名，或换成你的本地目录路径）：
->
-> ```text
-> 请帮我安装并配置这个 skill：https://github.com/shenbianshiyuan/exam-cram-tutor （exam-cram-tutor，入口是 SKILL.md）。
-> 1. 若它还没安装：优先用 npx skills add shenbianshiyuan/exam-cram-tutor -g -y（或克隆后在仓库目录运行 python scripts/install_skill.py --targets auto）安装到当前 agent 的 Skill 目录；手动放时保证目录名是 exam-cram-tutor、第一层就是 SKILL.md。
-> 2. 阅读 SKILL.md，并按其中的本机桥接规则执行：以后我在本机让你用 exam-cram-tutor 生成期末速成教程时，默认桥接当前本机 agent 对应的命令行 CLI，在生成阶段就启动 scripts/tutor_bridge.py 并运行 --preflight --probe-auth 预检；需要的系统/后台权限或 agent 登录授权，请在生成教程时当场向我提出并协助我完成。
-> 3. 请现在先做一次桥接环境自检（检查 python3/python 与 scripts/tutor_bridge.py --help 能否正常运行），完成后告诉我怎么开始使用。
-> ```
+## 一句话开始使用（直接用本目录里的文件）
 
-![示例教程预览](docs/preview.png)
+本包已包含完整可运行的 Skill 文件（`SKILL.md`、`scripts/`、`references/`、`assets/`），无需从外部仓库克隆或下载其他安装包。直接把本包所在的本地文件夹路径交给你的 agent，或复制下面这段话发给当前 agent 即可：
+
+```text
+请阅读这个本地文件夹里的 SKILL.md，按其中的工作流帮我做期末速成教程（直接使用本目录内的文件和 scripts/ 脚本，不要从外部仓库克隆或下载其他副本）：<填写本文件夹的本地路径>
+1. 先确认 Python 3.8+ 可用，然后按 SKILL.md 的材料盘点、学情确认、知识树确认流程带我完成。
+2. 本机的后台常驻桥接进程（scripts/tutor_bridge.py）必须先向我说明作用、征得我的明确同意后才启动；任何 --context-file 写入前也要先用 --dry-run 预览并征得我同意。未开启桥接时直接在对话里按我的疑问改写。
+```
 
 ## 为什么是「可进化」的
 
@@ -42,42 +40,26 @@
 
 ## 快速开始
 
-### 1. 安装 Skill（任选一种方式）
+### 1. 使用 / 安装 Skill（全部基于本地包内文件）
 
-**方式 A：标准 Skills CLI（跨 70+ agent，需要本机有 Node/npm）**
+**你手上这份本地文件就是完整可用的 Skill**，直接在支持 Skill 的 agent 里加载包含本包 `SKILL.md` 的目录即可使用（目录名建议保持为 `exam-cram-tutor`，与 frontmatter `name` 一致，第一层即 `SKILL.md`）；也可以按上面「一句话开始使用」直接把本地文件夹路径发给 agent。所有 Python 脚本直接在本包的 `scripts/` 目录下运行，不需要从外部仓库克隆或下载其他版本。
 
-```bash
-# 全局安装到所有支持的 agent（默认软链；不想依赖源仓库可加 --copy）
-npx skills add shenbianshiyuan/exam-cram-tutor -g -y
-# 只装指定 agent，例如 Claude Code / Codex：
-npx skills add shenbianshiyuan/exam-cram-tutor -g -a claude-code -a codex -y
-```
-
-**方式 B：自带跨 agent 安装脚本（纯 Python，无需 Node）**
-
-先把仓库 `git clone` 到任意位置，或直接下载 [Release 标准 ZIP 包](https://github.com/shenbianshiyuan/exam-cram-tutor/releases/download/v1.0.1/exam-cram-tutor-v1.0.1.zip) 解压（已预置 `exam-cram-tutor/` 顶层目录名；若手动下载 GitHub 自动打包的 Source code zip，解压后请把外层文件夹改名为 `exam-cram-tutor`），再在仓库目录里运行：
+如需把这份本地文件复制安装到某个 agent 的 Skill 目录，可用包内自带的纯 Python 安装脚本（只在本机复制文件，不访问网络）：
 
 ```bash
-# 先预览自动检测到哪些本机 agent（不写盘）
+# 1) 先预览会检测到哪些目标、写入哪些目录（完全不写盘）
 python scripts/install_skill.py --targets auto --dry-run
-# 确认后正式安装到用户级 Skill 目录（更新已有版本加 --force，覆盖前自动备份）
+# 2) 向用户展示预览到的目标与目录、征得明确同意后，再正式本地复制（更新已有版本加 --force，覆盖前自动备份）
 python scripts/install_skill.py --targets auto
-# 也可一次装进通用共享目录 ~/.agents/skills（Codex/Gemini/Kimi/OpenCode/Cursor 可读）
-python scripts/install_skill.py --targets shared-agents
+# 也可预览装进通用共享目录 ~/.agents/skills（Codex/Gemini/Kimi/OpenCode/Cursor 可读，先预览并征得同意）
+python scripts/install_skill.py --targets shared-agents --dry-run
 ```
 
-**方式 C：手动 `git clone` / 解压到指定宿主目录**
+手动本地复制也可以：先告知用户目标路径并取得同意，再把本地包目录整体复制到对应目录（例如 `~/.workbuddy/skills/exam-cram-tutor` 或 `~/.claude/skills/exam-cram-tutor`），保证目标目录第一层就是 `SKILL.md`。
 
-保证目录第一层就是 `SKILL.md`，且**目录名保持为 `exam-cram-tutor`**（`name` 必须与父目录名一致）：
-
-```bash
-git clone https://github.com/shenbianshiyuan/exam-cram-tutor.git ~/.workbuddy/skills/exam-cram-tutor   # WorkBuddy
-git clone https://github.com/shenbianshiyuan/exam-cram-tutor.git ~/.claude/skills/exam-cram-tutor      # Claude Code
-# 其他 agent 也可放进通用共享目录：
-git clone https://github.com/shenbianshiyuan/exam-cram-tutor.git ~/.agents/skills/exam-cram-tutor
-```
-
-> 更多宿主目录映射（Codex、Gemini、Kimi、OpenCode、Cursor）与项目级安装 / `AGENTS.md` 引导块写法见 [`references/cross-agent.md`](references/cross-agent.md)。
+> **`--context-file` 与 `--force` 的授权规则**：任何向 `AGENTS.md` / `CLAUDE.md` 等上下文文件写入内容（`--context-file`）或覆盖已有安装（`--force`）的操作，都必须先用 `--dry-run` 把目标文件路径和将写入的文本展示给用户、取得用户明确同意后，才去掉 `--dry-run` 执行。绝不默认自动写入用户配置文件。
+>
+> 更多宿主目录映射（Codex、Gemini、Kimi、OpenCode、Cursor）见 [`references/cross-agent.md`](references/cross-agent.md)。
 
 ### 2. 生成第一份教程
 
@@ -96,7 +78,7 @@ exam-cram-tutor/
 ├── SKILL.md                  # 入口：9 步流程、硬规则、脚本命令、何时读哪份参考
 ├── README.md
 ├── LICENSE                   # MIT（本 skill 自身代码与文档）
-├── THIRD_PARTY_NOTICES.md    # 内置 MathJax（Apache-2.0）第三方组件声明
+├── THIRD_PARTY_NOTICES.md    # MathJax（Apache-2.0，CDN 加载）第三方组件声明
 ├── LICENSES/Apache-2.0.txt   # 随包分发的 Apache-2.0 许可证原文
 ├── .github/workflows/ci.yml  # GitHub Actions：Windows / Ubuntu / macOS × Python 3.12/3.13 + Ubuntu 22.04 Python 3.8 回归测试
 ├── references/
@@ -123,8 +105,10 @@ exam-cram-tutor/
 │   ├── test_safety.py        # 安全网回归测试（留存校验、结构门禁、桥接回滚/超时/越权还原、登录分流）
 │   ├── test_spec_rules.py    # 口径裁决回归测试（权重折算、字数口径、SSOT 同步、硬错误退出码、外围页面规范）
 │   └── test_cross_agent.py   # 跨 agent 回归测试（7 类 CLI 参数/登录/探针、模拟子进程端到端改写、stdin、安装脚本）
-└── examples/                 # 示例源码（数据结构，2 章 8 节点，--strict 0 构建警告）；成品 HTML 不入库，见 docs/preview.png
+└── examples/                 # 示例源码（数据结构，2 章 8 节点，--strict 0 构建警告）
 ```
+
+> 注：上面是源码仓库完整目录结构；打包分发的标准 ZIP 包含运行所需的 `SKILL.md`、`README.md`、`scripts/`、`references/`、`assets/` 与许可证文件，`tests/`、`examples/`、`.github/` 仅在源码仓库中提供，不影响正常使用。
 
 ## 构建门禁与回归测试
 
@@ -155,14 +139,14 @@ HTML 疑问本「更新教材」
 
 桥接启动时会把 `url` / `token` / `startCmd` / `agentLabel` / `loginCmd` 写进 `<src>/.ect-bridge.json`。之后在本机普通运行 `build_tutorial.py` 会**自动保留桥接配置**，不会把本机教程冲成「分享状态」；只有加 `--no-bridge` 才产出不带桥接的干净分享副本。`.ect-bridge.json`、`.ect-rewrite/`（含登录凭据与日志）都已在 `.gitignore` 里排除。
 
-### 2. 新用户最快路径：生成教程时就自动桥接好（推荐）
+### 2. 网页在线更新的开启方式：先征得你同意，再启动桥接
 
-当你在自己电脑上用任意 agent 调用本 skill 生成教程时，`SKILL.md` 第 8 步会**默认自动**完成桥接接入，不需要你先开口提要求：
+当你在自己电脑上用 agent 生成教程时，是否开启网页里的在线「更新教材」（本地桥接）**由你决定，agent 不会不问自启**：
 
-1. **agent 自动跑预检**：构建 HTML 后运行 `tutor_bridge.py ... --preflight --probe-auth`（在系统临时目录做一次最小只读测试，不碰教程文件）。
-2. **需要权限时，生成阶段就弹窗问你**：若沙箱/权限策略拦截后台常驻、监听 127.0.0.1 端口或拉起子进程，会在生成阶段触发宿主 agent 的原生权限确认框——**你在生成时直接点「允许」**，而不是以后在 HTML 里才发现不能用。
-3. **agent 自动启动常驻桥接**：用宿主的后台任务机制（如 `run_in_background`）启动桥接（显式带当前宿主对应的 `--agent`），并把它重建好的 HTML 交给你。
-4. **若本机 agent 命令行还没登录，生成阶段当场告诉你**：预检若报 `auth_required`，agent 会把 `loginCmd` 给你，请你在自己的系统终端里运行并交互登录（如 `codex login`、或运行 `claude` / `codebuddy` / `gemini` 按提示登录）。桥接不会代替你写凭据文件；如果不想单独登录 CLI，也可以直接在当前宿主对话里按疑问改写教材。WorkBuddy 桌面端用户、Kimi 用户都可以直接在各自原生会话内使用本 skill，每次修改由宿主原生权限确认框征得你同意后执行。
+1. **agent 先问你一次**：交付前 agent 会主动向你说明：开启后会在本机启动一个常驻小服务（`scripts/tutor_bridge.py`，只监听 `127.0.0.1` 本机回环地址），之后你在网页里点「更新教材」并确认改写范围时，它会调用你本机的 agent CLI 在隔离副本中改写指定小节并自动重建网页。你可以直接回答「开启」或「不用开」（这一问也可并入第 6 步知识树确认一起问）。
+2. **你同意后，agent 照常一键配好**：只有你明确同意后，agent 才运行预检 `tutor_bridge.py ... --preflight --probe-auth`（在系统临时目录做最小授权测试，不改教程文件），并用宿主的后台任务机制（如 `run_in_background`）启动常驻桥接；桥接启动时会自动把 HTML 重建为带 `__ECT_BRIDGE__` 配置的版本并交给你。之后你在网页里点「更新教材」即可一键进化，无需重复启动。
+3. **若你当时不想开**：agent 照常交付完整 HTML，并把启动命令 `startCmd` 给你备用；以后你随时在自己终端运行它（或在对话里让 agent 征得你同意后启动），桥接启动时会自动把网页升级成可在线更新的版本。不想单独登录 CLI 的用户（如 WorkBuddy 桌面端、Kimi 用户）也可以直接在对话里按疑问让 agent 改写，每次改文件都由宿主原生权限弹窗征得你同意后执行。
+4. **登录与权限都在明面上处理**：若开启桥接时预检报 `auth_required`，agent 会把 `loginCmd` 给你，请你在自己的系统终端里运行并交互登录（桥接不代替你写凭据文件）。桥接调起的子 CLI 不带任何自动批准参数，完整继承你的沙箱与审批环境设置。
 
 ### 3. 新用户手动接桥接（自己启动 / 重启桥接的步骤）
 
@@ -217,13 +201,16 @@ python scripts/tutor_bridge.py --src <src目录> --out <html路径> --agent clau
 在支持 Skill 的宿主里，不依赖桥接也能生成教程、并在对话里按疑问改教材（离线兜底在**任何**能读写文件、跑 Python 的 agent 里都能用）。用自带脚本安装：
 
 ```bash
-python scripts/install_skill.py --list                          # 看各家 Skill 目录
-python scripts/install_skill.py --targets auto                  # 自动检测本机有哪些 agent
-python scripts/install_skill.py --targets claude,codex,gemini,kimi,opencode,cursor --force   # 已存在先备份再更新
-python scripts/install_skill.py --targets shared-agents         # 装进通用 ~/.agents/skills（5 家可读）
-python scripts/install_skill.py --targets codex --scope project --project-dir . --context-file ./AGENTS.md
+python scripts/install_skill.py --list                          # 看各家 Skill 目录（只读）
+python scripts/install_skill.py --targets auto --dry-run        # 先预览要复制到哪些目录（不写盘）
+# 以下三条会把文件复制到本机 Skill 目录，请向用户展示预览目标并取得同意后执行：
+python scripts/install_skill.py --targets auto                  # 复制到自动检测到的本机 agent 目录
+python scripts/install_skill.py --targets claude,codex,gemini,kimi,opencode,cursor --force --dry-run  # 先预览覆盖更新
+python scripts/install_skill.py --targets shared-agents         # 本地复制进通用 ~/.agents/skills（先经用户同意）
+# --context-file 会修改 AGENTS.md / CLAUDE.md 等文件：仅在用户明确同意后使用，且先 --dry-run 预览：
+python scripts/install_skill.py --targets codex --scope project --project-dir . --context-file ./AGENTS.md --dry-run
 ```
-内容完全一致的重复安装会自动跳过（幂等）；内容有差异时不加 `--force` 不覆盖（跳过并返回非零退出码），加 `--force` 会先备份再替换。脚本自动排除缓存与本地桥接配置。注意同一家宿主别同时装进它都会扫描的两个目录（如 `~/.gemini/skills` 和 `~/.agents/skills`）。
+内容完全一致的重复安装会自动跳过（幂等）；内容有差异时不加 `--force` 不覆盖（跳过并返回非零退出码），加 `--force` 会先备份再替换（覆盖前先征得用户同意）。脚本自动排除缓存与本地桥接配置。注意同一家宿主别同时装进它都会扫描的两个目录（如 `~/.gemini/skills` 和 `~/.agents/skills`）。
 
 ## 配色与字号：默认这套，本机 agent 可按你的习惯调
 
@@ -236,10 +223,10 @@ agent 会修改该教程 `src/outline.json` 里的 `theme` 字段（支持正文
 
 ## 示例
 
-效果见顶部 ![示例教程预览](docs/preview.png)（由 `examples/src/` 构建，2 章 8 个知识点）。为保持仓库轻量，**成品 HTML 不入库**，需要时在本地现场构建即可（生成的 HTML 已被 `.gitignore` 排除，不会误提交）：
+完整示例源码（`examples/src/`，2 章 8 个知识点）随源码仓库提供；如果你手上有按本 skill 生成的 `src/` 目录，可直接在本地现场严格构建 HTML 查看效果：
 
 ```bash
-python scripts/build_tutorial.py --src examples/src --out examples/数据结构-期末速成教程.html --strict --no-bridge
+python scripts/build_tutorial.py --src <src目录> --out 课程-期末速成教程.html --strict --no-bridge
 ```
 
 ## 脚本速查
@@ -251,10 +238,10 @@ python scripts/init_tutorial.py --dir <src> --course "数据结构" --subject st
 # 构建（校验 stars / scorePath / analysis / rewriteDepth、.q-opts data-answer、标签平衡等）
 python scripts/build_tutorial.py --src <src> --out <课程>-期末速成教程.html
 
-# 在自己电脑上学习时启动本机桥接（随机 token；Ctrl+C 停止；默认桥接当前宿主本机 agent CLI）
-python scripts/tutor_bridge.py --src <src> --out <课程>-期末速成教程.html --port 8765
+# 经用户明确同意后，启动本机桥接以启用网页在线「更新教材」（仅监听 127.0.0.1；Ctrl+C 停止；用 --agent 指定本机 CLI）
+python scripts/tutor_bridge.py --src <src> --out <课程>-期末速成教程.html --port 8765 --agent <cli>
 
-# 生成/交付前预检（不启动常驻服务）：输出 JSON；加 --probe-auth 会在临时目录实测能否调通已登录的 agent
+# 桥接预检（仅在用户同意开启桥接后运行，不启动常驻服务）：输出 JSON；加 --probe-auth 做最小授权探测
 python scripts/tutor_bridge.py --src <src> --out <课程>-期末速成教程.html --preflight --probe-auth
 
 # 生成只发给别人看的干净分享副本（不含 bridge、不保留本地桥接配置）
@@ -276,7 +263,7 @@ python scripts/subtree.py --src <src> --tree
 
 **要装什么依赖吗？** 不需要 Python 第三方库，只需要 Python 3.8+（纯标准库）和现代浏览器；公式渲染需要联网加载一次官方 CDN 的 MathJax 3.2.2（离线时正文和自测照常能用）。想点「更新教材」在线重写时，本机还需有可桥接的独立 agent 命令行（如已安装的 Claude Code、Codex、CodeBuddy CLI 等）并用 `tutor_bridge.py` 启动桥接；Kimi 或 WorkBuddy 桌面用户直接在各自原生会话里按疑问改写即可。
 
-**本机生成的教程为什么提示「分享状态」？** 只可能两种原因：HTML 是用不带桥接的方式生成的（或加 `--no-bridge` 生成的分享版），或桥接进程已经关闭。桥接运行期间会把连接信息记在 `src/.ect-bridge.json`，之后普通重建不会丢桥接；要给别人的分享件加 `--no-bridge` 即可。
+**本机生成的教程为什么提示「分享状态」？** 常见三种情况：① 生成时你还没开启在线桥接或尚未启动桥接进程——这是正常的，直接把疑问发回当前对话就能让 agent 按你的原话改；想启用网页一键更新时，让 agent 在你同意后启动桥接，或自己在终端运行 `startCmd`，桥接启动会自动把网页重建为带在线更新的版本。② HTML 是用 `--no-bridge` 生成的分享副本。③ 之前启动过的桥接进程已关闭（桥接运行期间会把连接信息记在 `src/.ect-bridge.json`，重启桥接即恢复）。
 
 **桥接子进程会绕过我的权限审批吗？** 不会。桥接不传递任何自动批准或跳过权限确认的 CLI 参数，且子进程完整继承父会话的沙箱、审批和权限环境变量；改写前还会先确认改写范围。如果在非交互模式下子 CLI 因需要人工审批而拒绝写文件，桥接会返回 `permission_denied`，引导你回到当前宿主对话里，由宿主 agent 通过原生权限确认弹窗逐次征求你同意后修改。
 

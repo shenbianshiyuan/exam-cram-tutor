@@ -17,10 +17,10 @@
 ```
 
 跨 agent 适配与权限设计（WorkBuddy/CodeBuddy 路径已实测；其余 CLI 参数经官方文档核对与模拟子进程测试，真机状态见 `cross-agent.md` §三）：
-- **宿主识别**：`--agent` / `ECT_AGENT` 显式指定 > 宿主环境变量（WorkBuddy 的 `WORKBUDDY_*`/`CODEBUDDY_HOST` 先于 Claude Code 的 `CLAUDECODE`，避免 WorkBuddy 同时带 `CLAUDE_*` 时误判）> PATH 顺序 `codebuddy`/`cbc` → `claude` → `codex` → `gemini` → `kimi` → `opencode` → `cursor-agent`（`codebuddy` 无独立 CLI 时可回退 WorkBuddy 内置 CodeBuddy CLI）（支持 `WORKBUDDY_APP_PATH`、Windows 常见安装盘、`macOS /Applications/WorkBuddy.app`）。
+- **宿主识别**：`--agent` / `ECT_AGENT` 显式指定 > 宿主环境变量（WorkBuddy 的 `WORKBUDDY_*`/`CODEBUDDY_HOST` 先于 Claude Code 的 `CLAUDECODE`，避免 WorkBuddy 同时带 `CLAUDE_*` 时误判）> PATH 顺序 `codebuddy`/`cbc` → `claude` → `codex` → `gemini` → `kimi` → `opencode` → `cursor-agent`（独立 CLI 需在 PATH 上；不探测或拉起桌面客户端内置 CLI）（支持 PATH 上的 `codebuddy`/`cbc`）。
 - **继承父会话沙箱与审批的环境**：桥接 `Popen` 传 `clean_child_env()`，该函数原样返回父进程环境变量副本，完整保留父会话的沙箱、审批、权限与 Hook 设置（包括 `SANDBOX_*`、`CODEX_SANDBOX`、审批规则和权限 Hook 变量），绝不剥离父会话的安全设置；子进程命令行也不携带任何自动批准参数，并在执行改写前已由用户确认改写范围。
-- **后台启动方式**：在 WorkBuddy 等有沙箱的环境，agent 必须用宿主的后台任务工具（`run_in_background`）启动桥接，不能用一次性脚本拉起后立即退出父进程制造孤儿进程（孤儿进程再拉起的子进程会被沙箱拒绝，exit 5）。
-- **生成时即提出权限（第 8 步交付前必做）**：在读者本机生成教程时，构建 HTML 后当场运行 `tutor_bridge.py ... --preflight --probe-auth`（必要时通过宿主原生权限申请请求非沙箱/后台运行权限，让用户在生成阶段就完成授权），随后用 `run_in_background` 启动桥接（显式带当前宿主的 `--agent`）。若预检返回 `auth_required`，当场在生成回复里给出 `loginCmd` 和 `/login` 步骤请用户登录一次，不要等到用户以后在 HTML 里点「更新教材」才发现；只有 `build_tutorial.py --no-bridge` 才产纯分享副本。
+- **后台启动方式（前提：用户已明确同意启动桥接）**：未征得用户明确同意前绝不启动桥接常驻进程。用户同意后，在 WorkBuddy 等有沙箱的环境，agent 必须用宿主的后台任务工具（`run_in_background`）启动桥接，不能用一次性脚本拉起后立即退出父进程制造孤儿进程（孤儿进程再拉起的子进程会被沙箱拒绝，exit 5）。
+- **先征得用户同意再启用（第 8 步交付时询问，不默认自启）**：在读者本机生成教程时，先交付 `--strict` 通过的 HTML，并**主动向用户询问**是否开启网页在线「更新教材」（说明会启动监听 `127.0.0.1` 的本地桥接进程，并在用户点网页更新确认范围时调用本机 CLI）。**用户明确同意后**才运行 `tutor_bridge.py ... --preflight --probe-auth` 并用 `run_in_background` 启动桥接（显式带当前宿主的 `--agent`；桥接启动会自动重建出带 `__ECT_BRIDGE__` 的 HTML）。若预检返回 `auth_required`，当场给出 `loginCmd` 请用户在自己终端交互登录。若用户暂不开启，照常交付普通 HTML 并告知可直接在当前对话里贴疑问改写、或以后用 `startCmd` 启动；分享给他人的副本用 `build_tutorial.py --no-bridge`。
 - **弹窗层级**：`#permModal` 等 `.modal` 的 `z-index` 为 260，高于疑问本 `.qn`（130）和 `.qn-scrim`（125）、toast（300 仅短暂浮层）；从疑问本里点「更新教材」触发 `auth_required` / `permission_denied` / 桥接离线时，授权弹窗一定显示在疑问本上层，不会被遮挡。
 - **浏览器访问本地桥接**：桥接响应带 `Access-Control-Allow-Private-Network: true` 与 `Access-Control-Allow-Origin: *`，`file://`（Origin null）和本地 HTTP 预览页都能跨源访问 `127.0.0.1`。
 
@@ -167,16 +167,16 @@ python scripts/subtree.py --src <src> --kp kp-1-2 --out scope.json
 
 > 本节承接 `SKILL.md`「更新教材」小节的完整执行细则；平时按 SKILL.md 简表执行，遇到登录、权限或弹窗异常再查本节。
 
-### 12.1 预检、常驻启动与在线改写细则
-1. **当场跑预检**：构建 HTML 后立即运行 `python scripts/tutor_bridge.py --src <src> --out <html> [--agent <宿主>] --preflight --probe-auth`。若预检（探测端口、在临时目录拉起本机 agent CLI 子进程）被沙箱/权限策略拦截，**当场走宿主 agent 的原生权限申请向用户请求授权**（如 WorkBuddy 申请非沙箱执行权限、Claude Code/Codex 触发命令批准弹窗请用户点允许），不要跳过预检直接交付。
-2. **当场启动常驻桥接**：预检若 `alreadyRunning: true` 且与本次同一份 `src`/最新脚本，可复用现有桥接；否则用**宿主 agent 的后台任务机制**（如 `run_in_background`）启动 `tutor_bridge.py`（带 `--agent` 指定当前宿主）。启动时若弹出权限确认（允许后台运行、允许监听 127.0.0.1 端口、允许访问工作区文件），当场请用户点「允许」。**不要**用一次性脚本 `Popen` 后让父进程立即退出制造孤儿桥接进程（在带沙箱的宿主里孤儿进程拉起的子 agent 会被拒执行，典型 exit 5、空日志）。若用户拒绝权限或命中硬黑名单（不可绕过），当场告诉用户原因并把 `startCmd` 给用户请其在自己终端运行。
+### 12.1 预检、常驻启动与在线改写细则（须用户先明确同意开启桥接）
+1. **征得同意后当场跑预检**：仅在用户明确同意开启网页在线「更新教材」后，才运行 `python scripts/tutor_bridge.py --src <src> --out <html> [--agent <宿主>] --preflight --probe-auth`；用户未同意时不自动执行预检或拉起子进程。若预检（探测端口、在临时目录拉起本机 agent CLI 子进程）被沙箱/权限策略拦截，**当场走宿主 agent 的原生权限申请向用户请求授权**（如 WorkBuddy 申请非沙箱执行权限、Claude Code/Codex 触发命令批准弹窗请用户点允许）。
+2. **同意后启动常驻桥接**：预检若 `alreadyRunning: true` 且与本次同一份 `src`/最新脚本，可复用现有桥接；否则用**宿主 agent 的后台任务机制**（如 `run_in_background`）启动 `tutor_bridge.py`（带 `--agent` 指定当前宿主）。启动时若弹出权限确认（允许后台运行、允许监听 127.0.0.1 端口、允许访问工作区文件），当场请用户点「允许」。**不要**用一次性脚本 `Popen` 后让父进程立即退出制造孤儿桥接进程（在带沙箱的宿主里孤儿进程拉起的子 agent 会被拒执行，典型 exit 5、空日志）。若用户拒绝权限或命中硬黑名单（不可绕过），当场告诉用户原因，照常交付教程并把 `startCmd` 给用户备用（以后由用户自己决定是否运行）。
 3. **按预检 JSON 当场处理授权/登录，并在交付说明里写清**：
      - `probeStatus == "ok"`：本机 agent 可直接调用，交付时告知「已接入本机 <agentLabel>，教材可直接更新」。
      - `probeStatus == "auth_required"`：**生成教程时就把登录授权需求提给用户**——告诉用户桥接已就绪，但本机 agent 命令行还需登录一次（附可复制的 `loginCmd`），请用户在自己电脑的系统终端里运行 `loginCmd` 并按提示交互登录；用户完成后重跑 `--preflight --probe-auth` 确认 `ok` 再交付。若用户选择稍后登录，明确提醒「首次在疑问本点『更新教材』会弹出登录授权窗引导你登录」。各 CLI 登录均在用户终端交互完成（如 `codex login`、`opencode auth login`、`cursor-agent login` 直接执行，独立 `codebuddy`、`claude`、`gemini` 运行 `loginCmd` 后按交互提示登录或输入 `/login`、`/auth`），桥接不代替用户写凭据文件。详见 `references/cross-agent.md` §三。
      - `probeStatus == "permission_denied"`：当场向用户说明需要的权限（运行本机 agent 程序、修改 `src/nodes`、读取登录配置）并请求授权重试；若在宿主沙箱会话里无法授予子进程权限，请用户在系统终端运行 `startCmd` 启动桥接。
      - `agentReady == false`：当场告知未找到 agent CLI，询问用户要装哪个或指定 `--agent` / `--agent-cmd`。
      - `probeStatus == "timeout"` / `"unknown"`：不强行卡住交付，但告知用户「自动登录探针未确认，首次更新若失败页面会弹窗引导授权」，并确保 HTML 已带 `__ECT_BRIDGE__` 且 `/ping` 返回 `ok:true`。
-  4. **唯一例外**：只有用户明确要「打包发给别人 / 上传 GitHub / 生成纯分享 HTML」时，才用 `python scripts/build_tutorial.py --src <src> --out <分享版.html> --no-bridge` 单独出一份不带 bridge 的干净副本；本地主教程仍保留桥接。
+  4. **桥接与分享副本说明**：用户未同意开启桥接时，直接交付不含桥接的普通 HTML 即可，用户在当前对话里贴疑问照样能走 §5 离线流程进化；要发给别人时，用 `python scripts/build_tutorial.py --src <src> --out <分享版.html> --no-bridge` 单独出一份不带 bridge token 的干净副本。
 - **桥接在线**：点「更新教材」→ `POST /rewrite` → 按 `kp` 分组取「该节点 + 向下 `rewriteDepth`（默认 2）代」生成 prompt（内嵌疑问 id 与本轮需升级的 `skim` 节点清单）→ 调本机 agent CLI 在**系统临时目录的隔离副本**（`cwd=<临时副本>`）里改 `nodes/*.html`、写 `.ect-rewrite/summary.json` → 桥接验收（片段安全/结构、**内容留存校验**：既有真题/自测题干、来源、选项、`data-answer`、题号、答案键不得静默改动，确需换题须在 `replacedItems` 声明；升级节点只允许末尾追加自测凑足 2–3 题；增量构建警告门禁）→ 在锁内把**允许范围内实际改动的节点**三方合并回实时 `src/`（保留并发外部修改；同段冲突报 `content_conflict` 并中止，不覆盖对方内容）→ 只把 `summary.resolvedIds` 中本批提交过的疑问 id 加入 `resolved`（漏写/非法值按 `[]`，未解决疑问保持待重讲），被问且改写的 `skim` 节点 `mode` 由桥接写为 `standard`（若实时值仍是 `skim`）→ 更新 `revisions.json`（只对改动节点写全树统一批次 `rev`）并重建 HTML → 页面自动刷新。在线桥接不改 `analysis/learner-profile.md` 正文与 `dropped` 放弃清单。
 
 ### 12.2 页面弹窗（`#permModal`）与状态保留细则
