@@ -475,9 +475,11 @@ class BridgeEndToEndTests(unittest.TestCase):
         self.assertGreaterEqual(len(plain_lines), 2)
         first_plain, second_plain = plain_lines[0], plain_lines[-1]
 
+        merge_flag = self.td / "merge_agent_started.flag"
         fake_merge = (
             "import json, pathlib, re, time\n"
-            "time.sleep(1.0)\n"
+            "pathlib.Path(%r).write_text('started', encoding='utf-8')\n" % str(merge_flag) +
+            "time.sleep(1.2)\n"
             "p = pathlib.Path(%r)\n" % str(self.rel) +
             "t = p.read_text(encoding='utf-8')\n"
             "t = t.replace(%r, %r, 1)\n" % (first_plain, '<div class="plain">通俗：AGENT_REWRITE</div>') +
@@ -486,7 +488,7 @@ class BridgeEndToEndTests(unittest.TestCase):
         )
         b1 = self._make_bridge(fake_merge)
         info = b1.start_rewrite({"confirmed": True, "questions": [{"id": "q-merge", "kp": self.nid, "text": "并发合并"}]})
-        time.sleep(0.25)
+        self._wait_flag(merge_flag)
         live_mid = self.node_path.read_text(encoding="utf-8")
         self.node_path.write_text(live_mid.replace(second_plain, second_plain.replace("通俗：", "通俗：外部并发补充·"), 1), encoding="utf-8")
         st = self._wait_existing_job(b1, info["job"])
@@ -498,9 +500,11 @@ class BridgeEndToEndTests(unittest.TestCase):
         # Overlapping edit on the exact same plain line must abort and keep external version.
         cur_first_plain = next(ln for ln in merged.splitlines() if 'class="plain"' in ln)
         external_conflict_line = cur_first_plain.replace("通俗：", "通俗：EXTERNAL_CONFLICT·")
+        conflict_flag = self.td / "conflict_agent_started.flag"
         fake_conflict = (
             "import json, pathlib, time\n"
-            "time.sleep(1.0)\n"
+            "pathlib.Path(%r).write_text('started', encoding='utf-8')\n" % str(conflict_flag) +
+            "time.sleep(1.2)\n"
             "p = pathlib.Path(%r)\n" % str(self.rel) +
             "t = p.read_text(encoding='utf-8')\n"
             "t = t.replace(%r, %r, 1)\n" % (cur_first_plain, '<div class="plain">通俗：AGENT_CONFLICT</div>') +
@@ -510,7 +514,7 @@ class BridgeEndToEndTests(unittest.TestCase):
         b2 = self._make_bridge(fake_conflict)
         rev_before = json.loads((self.src / "revisions.json").read_text(encoding="utf-8"))["nodes"][self.nid]["rev"]
         info = b2.start_rewrite({"confirmed": True, "questions": [{"id": "q-conflict", "kp": self.nid, "text": "并发冲突"}]})
-        time.sleep(0.25)
+        self._wait_flag(conflict_flag)
         live_mid = self.node_path.read_text(encoding="utf-8")
         self.assertIn(cur_first_plain, live_mid)
         self.node_path.write_text(live_mid.replace(cur_first_plain, external_conflict_line, 1), encoding="utf-8")
@@ -522,6 +526,15 @@ class BridgeEndToEndTests(unittest.TestCase):
         rev_after = json.loads((self.src / "revisions.json").read_text(encoding="utf-8"))
         self.assertEqual(rev_after["nodes"][self.nid]["rev"], rev_before)
         self.assertNotIn("q-conflict", rev_after["resolved"])
+
+    def _wait_flag(self, flag_path, timeout=15):
+        """Synchronize with the staged agent process so concurrent live writes never race stage copy."""
+        deadline = time.time() + timeout
+        while time.time() < deadline:
+            if flag_path.is_file():
+                return
+            time.sleep(0.02)
+        self.fail("staged fake agent did not reach start flag within %ss" % timeout)
 
     def _wait_existing_job(self, b, jid):
         deadline = time.time() + 60
