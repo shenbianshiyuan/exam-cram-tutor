@@ -86,7 +86,10 @@
               "hard": true,
               "freq": "2/4 卷 · 计算题（偏难）",
               "file": "nodes/kp-1-2-2.html",
-              "stars": 2
+              "stars": 2,
+              "prereq": [
+                "kp-1-2-1"
+              ]
             }
           ],
           "stars": 5

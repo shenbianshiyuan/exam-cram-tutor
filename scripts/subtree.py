@@ -234,6 +234,42 @@ def cmd_scope(src, outline, kp, depth, with_html):
     if not in_scope[0]["file"]:
         warnings.append("node has no 'file' field in outline.json; cannot map it to a fragment")
 
+    # Related context outside the downward rewrite scope (parent chain, siblings, prereq links).
+    # Used by offline/online rewriters to keep cross-node terminology consistent.
+    context = []
+    context_seen = set([target.id])
+
+    def add_ctx(info, relation):
+        if info is None or info.id in context_seen:
+            return
+        context_seen.add(info.id)
+        rec = {
+            "id": info.id,
+            "title": info.title,
+            "file": info.node.get("file") or "",
+            "level": info.level,
+            "relation": relation,
+            "mode": info.node.get("mode") or "standard",
+        }
+        if with_html:
+            rec["html"] = frag_html(src, info.node.get("file")) or ""
+        context.append(rec)
+
+    cur = target
+    while cur.parent_id and cur.parent_id in index:
+        pnode = index[cur.parent_id]
+        add_ctx(pnode, "parent")
+        cur = pnode
+    for info in order:
+        if info.id != target.id and info.parent_id == target.parent_id:
+            add_ctx(info, "sibling")
+    for q in (target.node.get("prereq") or []):
+        if isinstance(q, str) and q in index:
+            add_ctx(index[q], "prereq")
+    for info in order:
+        if target.id in (info.node.get("prereq") or []):
+            add_ctx(info, "dependent")
+
     out = {
         "course": str(outline.get("course") or ""),
         "kp": target.id,
@@ -246,6 +282,7 @@ def cmd_scope(src, outline, kp, depth, with_html):
         "scopeCount": len(in_scope),
         "in_scope": in_scope,
         "skipped": skipped,
+        "context": context,
         "missing_files": missing,
         "warnings": warnings,
     }

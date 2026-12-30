@@ -420,7 +420,7 @@ class EndToEndCrossCliRewriteTests(CrossAgentTestBase):
             b = tb.Bridge(src, out, 19992, "tok-x", agent_cmd=agent_cmd, agent=kind, agent_timeout=40,
                           profiles_file=profiles_file)
             b.build()
-            info = b.start_rewrite({"questions": [{"id": question_id, "kp": "kp-1-2", "text": "跨 agent 测试疑问"}]})
+            info = b.start_rewrite({"confirmed": True, "questions": [{"id": question_id, "kp": "kp-1-2", "text": "跨 agent 测试疑问"}]})
             deadline = time.time() + 50
             while time.time() < deadline:
                 st = dict(b.jobs[info["job"]])

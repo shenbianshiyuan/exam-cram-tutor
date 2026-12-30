@@ -171,6 +171,10 @@ strong{font-weight:700}
 .kp{margin-top:44px; scroll-margin-top:80px; border-radius:12px}
 .page-head + .kp{margin-top:10px}
 .kp-head{display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; margin-bottom:12px}
+.kp-prereq{display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:13px; color:var(--muted); margin:-4px 0 12px; line-height:1.6}
+.kp-prereq-label{font-size:12px; font-weight:700; padding:1px 8px; border-radius:999px; background:var(--brand-soft); color:var(--brand)}
+.kp-prereq a{color:var(--brand); text-decoration:none; border-bottom:1px dashed var(--brand)}
+.kp-prereq a:hover{text-decoration:underline}
 .kp-title{margin:0; padding:0; border:0; font-weight:800; line-height:1.4; letter-spacing:-.005em}
 .kp.depth-1 > .kp-head .kp-title{font-size:21.5px}
 .kp.depth-2 > .kp-head .kp-title{font-size:18.5px}
@@ -875,6 +879,7 @@ body.kp-mode .ask-fab{display:inline-flex}
 .km-canvas{overflow:auto; max-height:72vh; border-top:1px dashed var(--line); padding-top:6px}
 .km-canvas svg{display:block}
 .km-edge{fill:none; stroke:var(--line); stroke-width:1.6}
+.km-prereq-edge{fill:none; stroke:var(--brand); stroke-width:1.3; stroke-dasharray:5 4; opacity:.5}
 .km-sep{stroke:var(--line); stroke-width:1; stroke-dasharray:4 4; opacity:.75}
 .km-node{cursor:pointer; outline:none}
 .km-node rect.km-box{fill:var(--panel); stroke:var(--line); stroke-width:1.4; transition:stroke .12s, fill .12s}
@@ -1057,7 +1062,7 @@ body.kp-mode .ask-fab{display:inline-flex}
     <strong>我的疑问本</strong>
     <span class="head-actions">
       <button class="help-btn" type="button" aria-label="查看疑问本说明" aria-expanded="false"
-        data-help="记下疑问 → 点「更新教材」，由本机 agent 重写这一节（及下面两代）并写回源文件。&#10;别人拿到分享的 HTML 时处于分享状态，不可更新。">?</button>
+        data-help="记下疑问 → 点「更新教材」→ 弹窗确认改写范围后，由本机 agent 重写这些节点并写回源文件。&#10;本机未开启桥接会弹出开启引导；分享副本只能复制疑问回传给原作者。">?</button>
       <button class="icon-btn" id="qnClose" type="button" aria-label="关闭">✕</button>
     </span>
   </div>
@@ -1649,6 +1654,8 @@ setTimeout(function () {
     permRetryFn = cfg.onRetry || null;
     permRetry.hidden = !cfg.onRetry;
     permRetry.textContent = cfg.retryLabel || '我已授权，重试更新';
+    permClose.textContent = cfg.closeLabel || '关闭';
+    permCopyBtn.textContent = cfg.copyLabel || '复制命令';
     permReload.hidden = !cfg.showReload;
     permModal.classList.add('show');
   }
@@ -1822,9 +1829,39 @@ setTimeout(function () {
   }
 
   function shareStateNotice() {
-    setStatus('当前是分享状态：未接入本机 agent，无法更新教材（在原电脑上启动桥接后打开本页即可更新）。');
-    toast('当前是分享状态：未接入本机 agent，无法更新教材');
+    var open = questions.filter(function (q) { return !isResolved(q); });
+    setStatus('当前是分享副本：不含本机桥接配置，不能在这台电脑上改写源文件；可复制疑问回传给原作者。');
+    openPermModal({
+      title: '这是分享副本（当前电脑不能在线更新）',
+      lines: [
+        '这份 HTML 是用于分享的干净副本（用 --no-bridge 构建），不含原作者本机的桥接端口与令牌。这是为了保护原作者电脑上的源文件不被他人修改。',
+        '你可以把下方疑问清单复制后发给原作者（或在任意 agent 对话里贴给教程制作者），由原作者开启桥接或在对话中更新教材。',
+        '如果这是你本人在电脑上刚生成的教程、想开启网页内「更新教材」：回到生成它的对话让 agent 开启桥接即可，不要用 --no-bridge 参数重建。'
+      ],
+      command: open.length ? exportPayloadText() : '',
+      copyLabel: '复制我的疑问清单',
+      retryLabel: '知道了',
+      onRetry: function () { closePermModal(); }
+    });
   }
+
+  function localBridgeNotEnabledModal() {
+    setStatus('在线「更新教材」未开启：本机教程需经你同意启动桥接；也可直接在原对话里贴疑问改写。');
+    openPermModal({
+      title: '本机在线「更新教材」尚未开启',
+      lines: [
+        '这是你在本机生成的教程。为了安全，教材不会自己启动后台服务或 agent，必须由你明确开启一次本机桥接后才能在线更新。',
+        '开启后桥接只监听本机 127.0.0.1 端口。以后每次在网页里点「更新教材」，都会先弹出本次拟改写的知识点清单，经你点击确认后才真正改写。',
+        '开启方式 A（推荐）：回到生成这份教材的 WorkBuddy / agent 对话，发一句「开启这份教材的在线桥接」，我会先预检并征得你同意后再启动。',
+        '开启方式 B：在你自己的电脑终端里运行下面这条命令并保留窗口打开，然后回到本页点下方「我已启动桥接，重新加载连接」。'
+      ],
+      command: (BRIDGE && BRIDGE.startCmd) || '',
+      note: '不开启桥接也不影响阅读与做题：你可以把疑问直接贴在原对话里离线改写。要把 HTML 发给别人时，请用 --no-bridge 另存一份分享副本。',
+      retryLabel: '我已启动桥接，重新加载连接',
+      onRetry: function () { location.reload(); }
+    });
+  }
+
   function bridgePostJson(path, body) {
     return fetch(BRIDGE.url + path, { method: 'POST', headers: bridgeHeaders(), body: JSON.stringify(body) })
       .then(function (r) {
@@ -1841,42 +1878,60 @@ setTimeout(function () {
       });
   }
   var updating = false;
-  function updateTutorial(bridgeOk) {
+
+  function computeScopePlan(open) {
+    var ids = [], seen = {}, buckets = {}, groupOrder = [];
+    function walk(id, gen, bucket) {
+      if (seen[id] || gen > REWRITE_DEPTH) return;
+      seen[id] = true;
+      ids.push(id);
+      bucket.push(id);
+      (treeKids[id] || []).forEach(function (cid) { walk(cid, gen + 1, bucket); });
+    }
+    open.forEach(function (q) {
+      if (!buckets[q.kp]) { buckets[q.kp] = []; groupOrder.push(q.kp); }
+    });
+    groupOrder.forEach(function (kp) { walk(kp, 0, buckets[kp]); });
+    return {
+      ids: ids,
+      groups: groupOrder.map(function (kp) { return { kp: kp, ids: buckets[kp] }; })
+    };
+  }
+
+  function confirmScopeThenRewrite() {
     if (updating) return;
-    if (!questions.length) { toast('疑问本是空的'); return; }
     var open = questions.filter(function (q) { return !isResolved(q); });
     if (!open.length) { toast('没有待重讲的疑问'); return; }
-    if (!BRIDGE || !BRIDGE.url || !BRIDGE.token) { shareStateNotice(); return; }
-
-    var btn = document.getElementById('qnUpdate');
-    if (!bridgeOk) {
-      updating = true;
-      if (btn) { btn.disabled = true; btn.textContent = '正在连接…'; }
-      pingBridgeDetail().then(function (res) {
-        updating = false;
-        if (btn) { btn.disabled = false; btn.textContent = '更新教材'; }
-        if (res.state === 'token') {
-          if (reloadForBridgeToken()) {
-            setStatus('桥接已重启，正在刷新页面同步连接信息…', 'ok');
-          } else {
-            setStatus('桥接令牌与页面不一致，请按 Ctrl+F5 强制刷新（或重新打开最新教材 HTML）后再点更新。', 'err');
-          }
-          return;
-        }
-        if (res.state !== 'ok') {
-          // 无 bridge 配置的是纯分享件走 shareStateNotice；有配置但连不上则弹窗引导授权/启动
-          bridgeOfflineModal();
-          return;
-        }
-        if (res.data && res.data.agentReady === false) {
-          agentErrorModal('agent_missing', res.data.agentHint, '', '', res.data.startCmd);
-          return;
-        }
-        updateTutorial(true);
-      });
-      return;
+    var plan = computeScopePlan(open);
+    var lines = [
+      '本次将处理 ' + open.length + ' 条未解决疑问。按「被问节点 + 向下 ' + REWRITE_DEPTH + ' 代」规则，拟改写以下 ' + plan.ids.length + ' 个知识点：'
+    ];
+    plan.groups.slice(0, 8).forEach(function (g, i) {
+      var titles = g.ids.map(function (id) { return kpTitleMap[id] || id; });
+      lines.push('第 ' + (i + 1) + ' 组（提问节点：' + (kpTitleMap[g.kp] || g.kp) + '）→ ' + titles.join('、') + '（共 ' + g.ids.length + ' 节）');
+    });
+    if (plan.groups.length > 8) {
+      lines.push('……另有 ' + (plan.groups.length - 8) + ' 个提问组按同一规则展开；点「确认改写」后完整范围将随请求提交校验。');
     }
+    lines.push('父节点、兄弟节点与先修节点只作为只读上下文提供给 agent 对齐术语，不会被修改。点「确认改写」后才会调起本机 agent 子进程；点「取消」不做任何修改。');
+    setStatus('待确认改写范围：共 ' + plan.ids.length + ' 个知识点节点，确认后才开始。');
+    openPermModal({
+      title: '确认本次改写范围（共 ' + plan.ids.length + ' 节）',
+      lines: lines,
+      note: '安全兜底：子进程在临时隔离副本中工作，验收通过才合并回实时源文件；若触碰原有真题/自测题干或答案会自动回滚。',
+      retryLabel: '确认改写这 ' + plan.ids.length + ' 节并开始更新',
+      onRetry: function () {
+        closePermModal();
+        runBridgeRewrite(plan.ids);
+      },
+      closeLabel: '取消（不改写）'
+    });
+  }
 
+  function runBridgeRewrite(scopeIds) {
+    if (updating) return;
+    var open = questions.filter(function (q) { return !isResolved(q); });
+    var btn = document.getElementById('qnUpdate');
     updating = true;
     if (btn) { btn.disabled = true; btn.textContent = '本机 agent 重写中…'; }
     var payloadQs = open.map(function (q) {
@@ -1917,17 +1972,68 @@ setTimeout(function () {
           bridgeOfflineModal();
         });
     }
-    setStatus('已把疑问发给本机 agent，正在重写这一节（及下面两代）…');
-    bridgePostJson('/rewrite', { questions: payloadQs }).then(function (d) {
+    setStatus('已确认改写 ' + (scopeIds || []).length + ' 个节点，正在交给本机 agent 重写…');
+    bridgePostJson('/rewrite', { questions: payloadQs, confirmed: true, scopeIds: scopeIds }).then(function (d) {
       poll(d.job);
     }).catch(function (e) {
       resetBtn();
       var m = String((e && e.message) || e || '');
-      if (e && e.errorCode) agentErrorModal(e.errorCode, m, '', '', e.startCmd, e.loginCmd);
+      if (e && (e.errorCode === 'scope_confirm_required' || e.errorCode === 'scope_changed')) {
+        openPermModal({
+          title: '需要重新确认改写范围',
+          lines: [m || '改写范围尚未确认或已发生变化。', '请重新核对下方列出的节点清单后再确认；未确认前不会启动任何改写子进程。'],
+          retryLabel: '重新核对并确认改写范围',
+          onRetry: function () { closePermModal(); confirmScopeThenRewrite(); },
+          closeLabel: '取消（不改写）'
+        });
+      } else if (e && e.errorCode) agentErrorModal(e.errorCode, m, '', '', e.startCmd, e.loginCmd);
       else if (/Failed to fetch|NetworkError|Load failed/i.test(m)) bridgeOfflineModal();
       else agentErrorModal('rewrite_failed', m, '', '', '');
     });
   }
+
+  function updateTutorial(bridgeOk) {
+    if (updating) return;
+    if (!questions.length) { toast('疑问本是空的'); return; }
+    var open = questions.filter(function (q) { return !isResolved(q); });
+    if (!open.length) { toast('没有待重讲的疑问'); return; }
+    if (!BRIDGE || !BRIDGE.url || !BRIDGE.token) {
+      if (BRIDGE && BRIDGE.shareOnly) shareStateNotice();
+      else localBridgeNotEnabledModal();
+      return;
+    }
+
+    var btn = document.getElementById('qnUpdate');
+    if (!bridgeOk) {
+      updating = true;
+      if (btn) { btn.disabled = true; btn.textContent = '正在连接…'; }
+      pingBridgeDetail().then(function (res) {
+        updating = false;
+        if (btn) { btn.disabled = false; btn.textContent = '更新教材'; }
+        if (res.state === 'token') {
+          if (reloadForBridgeToken()) {
+            setStatus('桥接已重启，正在刷新页面同步连接信息…', 'ok');
+          } else {
+            setStatus('桥接令牌与页面不一致，请按 Ctrl+F5 强制刷新（或重新打开最新教材 HTML）后再点更新。', 'err');
+          }
+          return;
+        }
+        if (res.state !== 'ok') {
+          bridgeOfflineModal();
+          return;
+        }
+        if (res.data && res.data.agentReady === false) {
+          agentErrorModal('agent_missing', res.data.agentHint, '', '', res.data.startCmd);
+          return;
+        }
+        updateTutorial(true);
+      });
+      return;
+    }
+
+    confirmScopeThenRewrite();
+  }
+
   var qnUpdate = document.getElementById('qnUpdate');
   if (qnUpdate) qnUpdate.addEventListener('click', function () { updateTutorial(); });
   var qnCopy = document.getElementById('qnCopy'); if (qnCopy) qnCopy.addEventListener('click', function () { copyText(exportPayloadText()); });
@@ -2325,6 +2431,18 @@ setTimeout(function () {
       svg.appendChild(svgEl('path', { d: d, 'class': 'km-edge' }));
     });
     kmFlat.forEach(function (item) {
+      (item.prereq || []).forEach(function (pid) {
+        var src = kmById[pid];
+        if (!src || src.id === item.id) return;
+        var x1 = src.x + src.w / 2, y1 = src.y + KM.nodeH, x2 = item.x + item.w / 2, y2 = item.y;
+        var my = (y1 + y2) / 2;
+        var d = 'M ' + x1 + ' ' + y1 + ' C ' + x1 + ' ' + my + ' ' + x2 + ' ' + my + ' ' + x2 + ' ' + y2;
+        var edge = svgEl('path', { d: d, 'class': 'km-prereq-edge' });
+        edge.appendChild(svgEl('title', null, '前置依赖：' + src.title + ' → ' + item.title));
+        svg.appendChild(edge);
+      });
+    });
+    kmFlat.forEach(function (item) {
       var g = svgEl('g', {
         'class': 'km-node' + (item.type === 'chapter' ? ' chapter' : ''),
         transform: 'translate(' + item.x + ',' + item.y + ')',
@@ -2439,6 +2557,20 @@ setTimeout(function () {
     } else {
       h += '<div class="km-okline">这个分支已全部掌握 ✓</div>';
     }
+    function renderRelBlock(title, list) {
+      if (!list || !list.length) return '';
+      var out = '<div class="km-panel-meta" style="margin-top:12px">' + title + '</div><div class="km-list">';
+      list.forEach(function (it) {
+        var ip = kmPctOf(it);
+        out += '<button type="button" class="km-go" data-go="' + escHtml(it.id) + '"><span class="km-go-title">'
+          + escHtml(it.title) + '</span><span class="km-go-pct">' + ip + '%</span><span class="km-go-arrow">→</span></button>';
+      });
+      return out + '</div>';
+    }
+    var preList = (item.prereq || []).map(function (pid) { return kmById[pid]; }).filter(function (x) { return !!x && x.id !== item.id; });
+    h += renderRelBlock(item.type === 'chapter' ? '先修章节（建议先学）：' : '先修知识点（建议先学）：', preList);
+    var nextList = kmFlat.filter(function (x) { return (x.prereq || []).indexOf(item.id) >= 0; });
+    h += renderRelBlock(item.type === 'chapter' ? '后续章节（学完本章再学）：' : '后续知识点（学会本节后可学）：', nextList);
     panel.innerHTML = h;
   }
   function kmInit() {

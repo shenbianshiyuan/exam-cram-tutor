@@ -83,14 +83,14 @@ AGENT_PROMPT_RULES = r"""你是「可进化的交互式大学生期末速成教�
 
 ## 改写规则（先解决疑问，再保持结构）
 1. 读者原话里的疑问是第一优先级，但**必须在第 9 条的四段式框架内正面回答**（可自然引用读者原话）：疑问指向哪个名词 / 定义 / 符号，就在该 `.term` 的 `.quote` / `.sym` / `.plain` 里回答；指向推导 / 考法 / 思路，就在「概念联系」或「必记」对应条目里回答。不要另起「先从你的疑问说起」导语段，不要复述问题背景，也不要打乱四段式顺序。
-2. 三块结构一块不能少，顺序固定：① 知识点正文（四段式）→ ② 真题及讲解（1–2 个 `<div class="past-q">`）→ ③ 自测题（按该节点 `mode`：`skim` 1–2 / `standard` 2–3 / `deep` 3–4 个 `<div class="quiz-item">`）。三块都要在。
-3. 保留原节点里仍然正确的内容与真实真题来源（`.pq-src` 真题只写材料里真实的年份卷别，没年份就不写年份，如 `真题 · 2024 期末 A 卷 · 选择` 或 `真题 · 期末复习卷 · 选择`；仿写统一写 `仿写 · 题型`，**严禁给仿写编造年份、学校或 A/B 卷别**）。范围里的节点之间要彼此呼应、不重复；写 `.terms` 前先读本节点及前序节点的现有片段，凡前文已解释过的概念直接复用名称，不再重复 `.term` 块；**若本节已没有任何首次出现的专有名词（零新名词），直接整体省略 `<div class="terms">`，从「概念联系」段开始写，不留空框**；命名定理与命名公式放「必记」不进 `.terms`。
+2. 三块结构一块不能少，顺序固定：① 知识点正文（四段式，可在必记/折叠证明之后、首个 `.past-q` 之前放一个可选演算/图示块：内联 SVG、步骤/对比 `<table>` 或独立公式框）→ ② 真题及讲解（1–2 个 `<div class="past-q">`）→ ③ 自测题（按该节点 `mode`：`skim` 1–2 / `standard` 2–3 / `deep` 3–4 个 `<div class="quiz-item">`）。三块都要在。理工科结构、地址切分、时序、多步演算类疑问优先补图或分步表。讲解正文按六要素写透：先说动机 → 先给最小整数/物件算例再抽象公式 → 每步写「做什么/为什么/怎么验」 → 符号逐项释义并写适用前提 → 至少 1 条「易错」或「边界」并点明类比失效处 → 必记落一句考场下手与验算；禁「显然/同理可得/直接得」，不靠堆图表垫篇幅。
+3. 保留原节点里仍然正确的内容与真实真题来源（`.pq-src` 真题只写材料里真实的年份卷别，没年份就不写年份，如 `真题 · 2024 期末 A 卷 · 选择` 或 `真题 · 期末复习卷 · 选择`；仿写统一写 `仿写 · 题型`，**严禁给仿写编造年份、学校或 A/B 卷别**）。范围里的节点之间要彼此呼应、不重复；写 `.terms` 前先读本节点及前序节点的现有片段，凡前文已解释过的概念直接复用名称，不再重复 `.term` 块；**若本节已没有任何首次出现的专有名词（零新名词），直接整体省略 `<div class="terms">`，从「概念联系」段开始写，不留空框**；命名定理与命名公式放「必记」不进 `.terms`。任务下方若列出「只读上下文节点」，阅读其对齐名词与符号口径即可，**严禁修改这些只读参考文件**（提交白名单不含它们，改了也不会被合并）。
 4. 白名单 class：`def, quote, usage, sym, plain, term, term-hd, qline, clause, qformula, memlist, mem-tag, fml, formula, formula-note, terms, theorem, proof, proof-body, steps, grid2, past-q, pq-src, pq-q, quiz-item, quiz-q, qn, quiz-a, answer, ans-key, q-opts, badge, soft, warm`。普通 HTML 标签可用 `p, ul, ol, li, table, thead, tbody, tr, th, td, code, pre, strong, mark, sub, sup, br, span, div, details, summary`。图示可在 `.plain` 内或其后放简洁内联 `<svg>`：只许用 `svg, g, path, circle, ellipse, rect, line, polyline, polygon, text, tspan` 标签与基础图形/文字属性（`viewBox, width, height, x, y, cx, cy, r, rx, ry, x1, y1, x2, y2, dx, dy, points, d, fill, stroke, stroke-width, stroke-linecap, stroke-linejoin, stroke-dasharray, transform, text-anchor, font-size` 等），SVG 内禁 `style`/`class`/`href` 属性与 `foreignObject/image/use/script/a`，颜色用 `var(--brand)`、`var(--ink)`、`var(--muted)` 或 `currentColor` 不写死黑白。禁止：`lead, callout, card, source, pq-key, h1, h2, h3, script, style, iframe, img, a, button`、任何 `on*=` 事件属性与外部链接资源。公式统一用标准 LaTeX（模板经官方 CDN 加载 MathJax 3.2.2 渲染）：行内 `$...$`、独立 `<div class="formula">$$...$$<span class="formula-note">注释</span></div>`，用 `\frac{}{}`、`\sum_{...}^{...}`、`\binom{n}{k}`，不要套 `<code>` 或拿 sub/sup 拼复杂公式。
 5. 作答交互依赖选项写法：选择题/判断题的选项必须单独写成 `<ol class="q-opts" data-answer="正确字母">`，每个选项一个 `<li>`（不手写字母；多选写 `data-multi="1"` 且 `data-answer="AC"`；判断写「正确 / 错误」两项）。题干里不要重复 A/B/C/D。非选择题（填空/简答/计算/证明）不要写 `.q-opts`（页面只给一个「答案解析」按钮）。
-6. 真题块写法：`<div class="past-q"><div class="pq-src">来源</div><p class="pq-q">题干</p>（可带 ol.q-opts）<details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：…</span></p><p>解析：…</p><p><strong>采分点</strong>：…</p></div></details></div>`；每题讲解 40–120 字。**真题与自测答案格式必须完全一致**：`details.quiz-a` + `div.answer` + `span.ans-key`，`.ans-key` 只包简短最终答案并**独占一个 `<p>`**，解析另起 `<p>解析：…</p>`（严禁把解析文字塞进 `.ans-key` 或跟在它后面的同一 `<p>` 里），不用旧 `pq-key`/`pq-a`。
+6. 真题块写法：`<div class="past-q"><div class="pq-src">来源</div><p class="pq-q">题干</p>（可带 ol.q-opts）<details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：…</span></p><p>解析：…</p><p><strong>采分点</strong>：…</p></div></details></div>`；每题讲解一般 40–120 字，计算/推导/证明题须写完整代入与逐步过程（可用 `<table>` 分步列），不设字数上限。**真题与自测答案格式必须完全一致**：`details.quiz-a` + `div.answer` + `span.ans-key`，`.ans-key` 只包简短最终答案并**独占一个 `<p>`**，解析另起 `<p>解析：…</p>`（严禁把解析文字塞进 `.ans-key` 或跟在它后面的同一 `<p>` 里），不用旧 `pq-key`/`pq-a`。
 7. 自测块写法：`<div class="quiz-item"><div class="quiz-q"><span class="qn">Q1</span><span class="badge soft">题型</span> 题干</div>（可带 ol.q-opts）<details class="quiz-a"><summary>答案与解析</summary><div class="answer"><p><span class="ans-key">答案：…</span></p><p>解析：…</p></div></details></div>`，题号 Q1 起连续编号；解析写到学生看完能自己订正。
-8. 篇幅与字数口径：知识点主体 `skim ≤150` / `standard 200–300` / `deep 300–420` 字。机器统计范围为首个顶层 `.past-q` 之前的正文（名词块含标题/原话/符号/`.plain` 例子文字 + 概念联系 + 必记清单），排除真题、自测、`<details class="proof">` 与整个 `<svg>`；去 LaTeX `\命令` 后汉字逐字计 1、连续英文/数字串计 1。超区间会产生构建警告并导致提交失败。不要写「本节只考几分」「先自测再看」之类废话导语。
-9. 零基础要求与固定四段式：不用「显然」「同理可得」，口吻直接对读者说「你」。顺序严格为：① `<div class="terms">`（有新名词才写，一个首次出现的名词一个 `<div class="term">`，块内固定四行 `<div class="term-hd"><span class="def">名词</span></div>` → `<div class="quote">源教材原话</div>` → `<div class="sym">符号：<span class="fml">$...$</span></div>` → `<div class="plain">…</div>`；原话前不加「教材：」、不包外层「」引号、逐字照抄不润色，教材未单列定义用 `<div class="quote usage">` 如实写上下文用法与页码出处，严禁伪造原话；含 (a)(b) 条款、长公式、多句定义用 `.clause` / `.qformula` / `.qline` 分行）→ ② `<p><strong>概念联系</strong>：…</p>`（1–3 句串起名词关系；**若读者缺前置知识，把衔接解释自然融入这里，不加前置补丁块或节点开头段落**）→ ③ `<p><strong>必记</strong>：</p>` + `<ol class="memlist">`（每条 `<li>` 只放一个公式 / 一个定理 / 一条要点 / 一条思路，开头 `<span class="mem-tag">…</span>`，STEM 用「公式 / 定理 / 思路」，人文用「要点 / 口诀 / 模板 / 思路」，不把多个公式用分号塞一条）→ ④ 定理旁紧随定理句放 `<div class="theorem">…<details class="proof"><summary>证明</summary><div class="proof-body">…</div></details></div>`。`.plain` 先一句大白话（≤25 字）点破，再按名词特点**按需**加「例：…」一般例子或内联 SVG 图示（图示好表达就画图，复杂抽象名词就举一个典型例子，不强制都加）。定义用 `<span class="def">`，公式用 `<span class="fml">` 或 `<div class="formula fml">`，分色不套嵌。
+8. 篇幅与字数口径：知识点正文默认只设下限、不设硬上限——`skim ≥80` / `standard ≥200` / `deep ≥300` 字（若任务说明给出本教程自定义区间则按说明）。机器统计范围为首个顶层 `.past-q` 之前的正文（名词块含标题/原话/符号/`.plain` + 概念联系 + 必记清单 + 可选演算块文字），**排除真题、自测、`<details class="proof">`、`<svg>`、`<table>` 与 `<div class="formula">` 子树**；去 LaTeX `\命令` 后汉字逐字计 1、连续英文/数字串计 1。低于下限（或超出自定义上限）会产生构建警告，桥接「禁止引入新警告」门禁会直接拒绝提交并回滚；按读者疑问把过程讲足即可，不要为了压字数删掉解释或表格。图表与正文须互相自洽，不得只靠表格或公式框垫篇幅。不要写「本节只考几分」「先自测再看」之类废话导语。
+9. 零基础要求与固定四段式：不用「显然」「易知」「同理可得」「直接得」，口吻直接对读者说「你」。顺序严格为：① `<div class="terms">`（有新名词才写，一个首次出现的名词一个 `<div class="term">`，块内固定四行 `<div class="term-hd"><span class="def">名词</span></div>` → `<div class="quote">源教材原话</div>` → `<div class="sym">符号：<span class="fml">$...$</span></div>` → `<div class="plain">…</div>`；原话前不加「教材：」、不包外层「」引号、逐字照抄不润色，教材未单列定义用 `<div class="quote usage">` 如实写上下文用法与页码出处，严禁伪造原话；含 (a)(b) 条款、长公式、多句定义用 `.clause` / `.qformula` / `.qline` 分行）→ ② `<p><strong>概念联系</strong>：…</p>`（3–6 句机制主线：先动机 → 再因果链 → 再与父主题/先修节点的衔接 → 最后点出易混淆点；**若读者缺前置知识，把衔接解释自然融入这里，不加前置补丁块或节点开头段落**）→ ③ `<p><strong>必记</strong>：</p>` + `<ol class="memlist">`（每条 `<li>` 只放一个公式 / 一个定理 / 一条要点 / 一条思路，开头 `<span class="mem-tag">…</span>`，STEM 用「公式 / 定理 / 思路 / 易错 / 边界」，人文用「要点 / 口诀 / 模板 / 思路 / 易错 / 边界」，公式/思路条附适用条件，每节至少 1 条「易错」或「边界」，不把多个公式用分号塞一条）→ ④ 定理旁紧随定理句放 `<div class="theorem">…<details class="proof"><summary>证明</summary><div class="proof-body">…</div></details></div>`。`.plain` 先一句大白话点破，再**按需**加「例：…」具体小例子（写清对象、输入、单位与正负号方向）或内联 SVG 图示并说明看图抓什么；打了比方补一句类比在哪里不成立，不强制都加。定义用 `<span class="def">`，公式用 `<span class="fml">` 或 `<div class="formula fml">`，分色不套嵌。
 10. 内容留存硬约束：不得静默改动任何既有真题的题干 `.pq-q`、来源 `.pq-src`、选项文本与顺序、`data-answer` / `data-multi`，也不得静默改动自测题的题号、题干、选项与 `.ans-key` 答案键；题数不能增删（唯一例外：桥接在任务下方明确列出的 `skim → standard` mode 升级节点允许在自测末尾追加新 `.quiz-item` 以达到 2–3 题，但原有自测仍须按原顺序原内容保留）。若确需按疑问换掉或重出某一道题，必须：① 保持该题总数不变；② 在 `summary.json` 的 `replacedItems` 中显式列出替换位置（格式为「节点id:past#序号」或「节点id:quiz#序号」，如 `["kp-1-1:past#1", "kp-1-1:quiz#2"]`）；③ 在 `note` 里说明替换原因。未声明的题目/答案一旦变化会被拒绝提交并丢弃改动。
 """
 # SSOT:AGENT_RULES:END
@@ -976,6 +976,23 @@ class Bridge(object):
         if not groups_order:
             raise ValueError("questions is empty after filtering")
 
+        # Consent gate: never spawn an agent CLI unless the reader confirmed the concrete rewrite scope.
+        depth_default = self.outline.get("rewriteDepth")
+        depth_default = depth_default if isinstance(depth_default, int) and not isinstance(depth_default, bool) and depth_default >= 0 else 2
+        expected_scope = []
+        for kp in groups_order:
+            for s_info, _g in self._scope_nodes(kp, depth_default):
+                if s_info.id not in expected_scope:
+                    expected_scope.append(s_info.id)
+        if payload.get("confirmed") is not True:
+            raise BridgeOpError("本次改写范围尚未经读者确认，已拒绝启动改写子进程", "scope_confirm_required")
+        scope_ids = payload.get("scopeIds")
+        if scope_ids is not None:
+            if not isinstance(scope_ids, list) or not all(isinstance(x, str) for x in scope_ids):
+                raise BridgeOpError("改写范围清单 scopeIds 格式不正确", "scope_confirm_required")
+            if sorted(set(scope_ids)) != sorted(set(expected_scope)):
+                raise BridgeOpError("页面确认的改写范围与当前教程不一致（教材可能已更新），请重新确认范围", "scope_changed")
+
         # Resolve agent BEFORE inserting the running placeholder; otherwise agent_missing would
         # leave a permanent running job behind and block all future updates with 409.
         argv, mode = resolve_agent_cmd(self.agent_cmd, self.agent, self.profiles_file)
@@ -1031,9 +1048,28 @@ class Bridge(object):
                 "## 本次疑问与改写范围",
                 "",
             ]
+            all_order, _chapters = subtree.walk_tree(self.outline)
+            order_index = dict((i.id, i) for i in all_order)
+            context_nodes = {}
+            context_rels = {}
+
+            def note_ctx(info, relation):
+                if info is not None and info.id not in context_nodes:
+                    context_nodes[info.id] = info
+                    context_rels[info.id] = relation
+
             for gi, kp in enumerate(groups_order, 1):
                 scope = self._scope_nodes(kp, depth_default)
                 ids_in_scope = []
+                for s_info, _g in scope:
+                    if s_info.parent_id and s_info.parent_id in order_index:
+                        note_ctx(order_index[s_info.parent_id], "父节点")
+                    for sib in all_order:
+                        if sib.id != s_info.id and sib.parent_id == s_info.parent_id and s_info.parent_id in order_index:
+                            note_ctx(sib, "兄弟节点")
+                    for qid_pre in (s_info.node.get("prereq") or []):
+                        if isinstance(qid_pre, str) and qid_pre in order_index:
+                            note_ctx(order_index[qid_pre], "先修节点")
                 for info, gen in scope:
                     if info.id not in allowed:
                         allowed.append(info.id)
@@ -1066,8 +1102,23 @@ class Bridge(object):
                 lines.append("## 桥接 mode 升级（由桥接写 outline.json，你不要改 outline.json）")
                 for up_nid, up_target in planned_upgrades.items():
                     lines.append("- 被问节点 `%s` 当前为 `skim`；验收通过且该节点有实际改写后，桥接会把它的 `mode` 升级为 `%s`。" % (up_nid, up_target))
-                lines.append("因此这些被列出的节点正文按 `standard` 预算（200–300 字）补到位，自测题量必须达到 2–3 道：若原来不足 2 道，只在末尾追加新的 `<div class=\"quiz-item\">`（题号连续）；原有自测保持原顺序与内容，确需改题仍走 `replacedItems`。")
+                lines.append("因此这些被列出的节点正文按 `standard` 要求补到位（不少于 200 字，不设硬上限；SVG、表格与独立公式框不计入字数），自测题量必须达到 2–3 道：若原来不足 2 道，只在末尾追加新的 `<div class=\"quiz-item\">`（题号连续）；原有自测保持原顺序与内容，确需改题仍走 `replacedItems`。")
                 lines.append("")
+
+            ctx_extra = [(nid, info, context_rels[nid]) for nid, info in context_nodes.items() if nid not in allowed]
+            if ctx_extra:
+                lines.append("## 只读上下文节点（仅供对齐术语与衔接，禁止修改这些文件）")
+                lines.append("以下节点不在本次允许修改范围内，文件路径列出仅供你阅读当前正文。写作时直接复用其中已解释过的名词与符号口径、保持前后衔接一致；不要改动它们的文件，也不要重复它们已经讲过的 `.terms` 定义。")
+                lines.append("")
+                for ctx_nid, ctx_info, ctx_rel in ctx_extra[:24]:
+                    rel = self.node_files.get(ctx_nid) or ctx_info.node.get("file") or ""
+                    fp = self.src / rel
+                    cur_ctx = fp.read_text(encoding="utf-8").strip() if fp.exists() else ""
+                    lines.append("#### 只读参考 `%s`（%s：%s，节点 id=%s）" % (rel, ctx_rel, ctx_info.title, ctx_nid))
+                    lines.append("```html")
+                    lines.append(cur_ctx)
+                    lines.append("```")
+                    lines.append("")
 
             summary_rel = WORK_DIRNAME + "/summary.json"
             lines.append("## 完成后写总结文件")

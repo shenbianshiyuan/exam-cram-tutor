@@ -5,9 +5,9 @@
 ## 片段基本规则
 
 - **标题与链接分页面类型**：文档页小节标题从 `<h2>` 开始（指南/考频页例外，结构见 §8、§12–§14）；**知识点节点内禁用 `<h1>/<h2>/<h3>`、`<a>`、`<button>`**，小标题用 `<p><strong>…</strong></p>` 或四段式固定标签。
-- 文档页确需跨页跳转时 `<a>` 写 `href="#ch02"`（页面 id 即 `outline.json` 的 `id`），不要用页内锚点（路由占用了 `hash`）。
-- 公式：统一用 **LaTeX**（模板通过 `<script src>` 从 jsDelivr 官方 CDN 加载固定版本 MathJax `3.2.2` `tex-svg` 渲染器，带 SRI 完整性哈希、不内联打包压缩代码；公式首次渲染需联网，离线时正文与自测正常、公式显示 LaTeX 源码）。行内公式写 `$...$`（如 `$T(n) = O(n \log n)$`、`$a_{i}$`、`$2^{n}$`），独立主公式写 `<div class="formula">$$...$$<span class="formula-note">注释</span></div>`（注释放在 `$$` 之外）。用 `\frac{}{}`、`\sum_{...}^{...}`、`\prod`、`\sqrt{}`、`\binom{}{}` 等规范写法，不要手写 `<sub>`/`<sup>` 拼复杂公式。
-- **知识点四段式与全部写作硬规则**：统一以 `references/writing-guide.md`（规则母本）为准，本手册只提供组件代码结构，不再另抄一份规则正文。节点只有「知识点 → 真题及讲解 → 自测题」三块；有新名词才写 `.terms`（零新名词省略），名词块按 `term-hd → quote → sym → plain` 排列，前置衔接融入「概念联系」。
+- 文档页确需跨页跳转时 `<a>` 写 `href="#ch02"` 或知识点 `href="#kp-..."`（页面 id 或保留节点 id），不要用页内任意锚点（路由占用了 `hash`）。节点内的先修链接由构建器按 `prereq` 自动生成，不要手写。
+- 公式：统一用 **LaTeX**（模板通过 `<script src>` 从 jsDelivr 官方 CDN 加载固定版本 MathJax `3.2.2` `tex-svg` 渲染器，带 SRI 完整性哈希、不内联打包压缩代码；公式首次渲染需联网，离线时正文与自测正常、公式显示 LaTeX 源码）。行内公式写 `$...$`（如 `$T(n) = O(n \log n)$`、`$a_{i}$`、`$2^{n}$`），独立主公式写 `<div class="formula">$$...$$<span class="formula-note">注释</span></div>`（注释放在 `$$` 之外）。用 `\frac{}{}`、`\sum_{...}^{...}`、`\prod`、`\sqrt{}`、`\binom{}{}` 等规范写法，不要手写 `<sub>`/`<sup>` 拼复杂公式。**务必用原始字符串或双反斜杠写 LaTeX**：普通字符串里 `\frac` / `\times` 会被转义成控制字符，构建器会直接报 `BuildError` 拦截。
+- **知识点四段式与全部写作硬规则**：统一以 `references/writing-guide.md`（规则母本）为准，本手册只提供组件代码结构，不再另抄一份规则正文。节点只有「知识点（四段式 + 可选演算块）→ 真题及讲解 → 自测题」三块；有新名词才写 `.terms`（零新名词省略），名词块按 `term-hd → quote → sym → plain` 排列，前置衔接融入「概念联系」，可选 SVG/步骤表放在必记清单之后、首个 `.past-q` 之前（见 §18）；讲解六要素与 10 条自检见 `writing-guide.md` §2.4，步骤/对比表须给出「做什么 / 为什么 / 怎么验」的信息，`mem-tag` 可用「易错」「边界」。
 - 颜色：内联 SVG 里用 `var(--brand)`、`var(--brand-soft)`、`var(--ink)`、`var(--muted)`、`var(--line)`、`var(--hot)`、`var(--warm)`、`var(--good)` 或 `currentColor`，**不要写死黑/白**（深色模式下会看不清）。
 - 不引用任何外部图片或 CDN 链接；需要图就用内联 SVG 或表格。
 - 少用行内 `style`，统一用下列组件类。
@@ -418,3 +418,43 @@ SVG 安全白名单（构建器与桥接共同硬校验）：
 - 越界徽章与小字：节点内 `badge good`、`badge hot`、`small`、`divider`（节点白名单只有 `badge soft`、`badge warm`；数学上下标用 `<sub>`/`<sup>` 或 LaTeX）。
 - 旧图表与多余标签：`.bars`（横向条形图，考频页只用 `data-score-pie`）、节点内的 `<h1>/<h2>/<h3>`、`<a>`、`<button>`、`<img>`、`<figure>`、`<figcaption>`，以及任何页面手写的 `<script>`、`<style>`、`on*=` 事件属性。
 - 指南页多余模块：考试信息表格、考试日期说明、`.lead` 导语与裁剪说明（指南页只保留两个 `.howto` + `data-score-axis` 数轴容器）。
+
+## 18. 知识点可选演算块与跨章串讲页（`pages/synthesis.html`）
+
+理工科结构连接、地址切分、时序流程或多步演算节点，在四段式（`ol.memlist` / 折叠证明）之后、首个 `.past-q` 之前放**一个**主演算/图示块（图表文字不计入正文字数下限统计，但仍须过安全 SVG 与 class 白名单；下例同时列出 SVG 与表格两种可选样式供挑选，不必同节全放）：
+
+```html
+<p><strong>必记</strong>：</p>
+<ol class="memlist"><li><span class="mem-tag">公式</span>主存块内地址位数 = <span class="fml">$\log_2$</span> 块大小（字节编址）。</li></ol>
+<svg viewBox="0 0 480 56" width="480" height="56" role="img" aria-label="主存地址切分">
+  <rect x="10" y="12" width="200" height="30" fill="var(--brand-soft)" stroke="var(--brand)"/>
+  <rect x="210" y="12" width="110" height="30" fill="var(--panel)" stroke="var(--brand)"/>
+  <rect x="320" y="12" width="140" height="30" fill="var(--brand-soft)" stroke="var(--brand)"/>
+  <text x="110" y="32" text-anchor="middle" font-size="13" fill="var(--ink)">标记 Tag</text>
+  <text x="265" y="32" text-anchor="middle" font-size="13" fill="var(--ink)">组号</text>
+  <text x="390" y="32" text-anchor="middle" font-size="13" fill="var(--ink)">块内地址</text>
+</svg>
+<table><thead><tr><th>步骤</th><th>操作</th></tr></thead><tbody>
+  <tr><td>1</td><td>按块大小求低地址位数</td></tr>
+  <tr><td>2</td><td>按路数或组数求组号位数，剩余高位作 Tag</td></tr>
+</tbody></table>
+```
+
+跨章串讲页是可选文档页（`outline.json` 中写 `{"id": "synthesis", "kind": "doc", "group": "串讲", "title": "跨章主链路与大题模板", "file": "pages/synthesis.html"}`，排在 `mock` 前）。页面用 `<h2>` 分主链路与题型模板，含安全内联 SVG 与 `<table>`，不写 `.lead`、不放 `.quiz-item`（否则构建告警）：
+
+```html
+<h2>主线 1：一条指令从取指到写回</h2>
+<p>对应知识点：数据通路（kp-5-1）→ 控制器（kp-5-2）→ 异常中断（kp-5-3）。</p>
+<svg viewBox="0 0 480 60" width="480" height="60" role="img" aria-label="取指到执行链路">
+  <rect x="10" y="14" width="90" height="30" fill="var(--brand-soft)" stroke="var(--brand)"/>
+  <text x="55" y="34" text-anchor="middle" font-size="12" fill="var(--ink)">IF 取指</text>
+  <rect x="120" y="14" width="90" height="30" fill="var(--brand-soft)" stroke="var(--brand)"/>
+  <text x="165" y="34" text-anchor="middle" font-size="12" fill="var(--ink)">ID 译码</text>
+  <rect x="230" y="14" width="90" height="30" fill="var(--brand-soft)" stroke="var(--brand)"/>
+  <text x="275" y="34" text-anchor="middle" font-size="12" fill="var(--ink)">EX 执行</text>
+</svg>
+<table><thead><tr><th>环节</th><th>谁在工作</th><th>最容易丢分的点</th></tr></thead><tbody>
+  <tr><td>取指</td><td>PC 送地址、存储器读指、PC 自增</td><td>把 PC 自增值写成 1 而不是指令字节长</td></tr>
+  <tr><td>执行</td><td>ALU 运算、数据存储器读写</td><td>漏掉 Load/Store 的地址加法</td></tr>
+</tbody></table>
+```

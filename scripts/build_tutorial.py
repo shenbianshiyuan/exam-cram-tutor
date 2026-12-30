@@ -173,7 +173,31 @@ SVG_ALLOWED_ATTRS = frozenset({
     "dx", "dy", "points", "d", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-linejoin",
     "stroke-dasharray", "transform", "text-anchor", "font-size", "dominant-baseline", "aria-label", "role",
 })
-WORD_BUDGETS = {"skim": (0, 150), "standard": (200, 300), "deep": (300, 420)}
+# Default budgets only enforce a minimum information floor; upper bound None = no cap.
+# Courses may override per-mode [min, max_or_null] via outline.json "wordBudgets".
+WORD_BUDGETS = {"skim": (80, None), "standard": (200, None), "deep": (300, None)}
+
+
+def resolve_word_budgets(outline):
+    """Return effective {mode: (lo, hi_or_None)} merging optional outline.wordBudgets."""
+    budgets = dict(WORD_BUDGETS)
+    raw = outline.get("wordBudgets")
+    if raw is None:
+        return budgets
+    if not isinstance(raw, dict):
+        raise BuildError('outline.wordBudgets must be an object like {"standard": [200, 750]}')
+    for key, val in raw.items():
+        if key not in budgets:
+            raise BuildError("outline.wordBudgets has unknown mode %r (allowed: skim/standard/deep)" % key)
+        if not isinstance(val, (list, tuple)) or len(val) != 2:
+            raise BuildError("outline.wordBudgets[%r] must be [min, max_or_null]" % key)
+        lo, hi = val
+        if not isinstance(lo, int) or isinstance(lo, bool) or lo < 0:
+            raise BuildError("outline.wordBudgets[%r][0] must be a non-negative integer" % key)
+        if hi is not None and (not isinstance(hi, int) or isinstance(hi, bool) or hi < lo):
+            raise BuildError("outline.wordBudgets[%r][1] must be null or an integer >= min" % key)
+        budgets[key] = (lo, hi)
+    return budgets
 
 
 class _HTreeNode(object):
@@ -239,8 +263,9 @@ def _nodes_with_class(root, cls):
     return [n for n in _iter_nodes(root) if _has_cls(n, cls)]
 
 
-def _plain_text(node, skip_classes=()):
-    if node is None or node.tag in ("svg", "script", "style"):
+def _plain_text(node, skip_classes=(), skip_tags=()):
+    all_skip_tags = tuple(skip_tags) + ("svg", "script", "style")
+    if node is None or node.tag in all_skip_tags:
         return ""
     if node.tag == "details" and _has_cls(node, "proof"):
         return ""
@@ -252,7 +277,7 @@ def _plain_text(node, skip_classes=()):
         for ch in n.children:
             if isinstance(ch, str):
                 parts.append(ch)
-            elif ch.tag in ("svg", "script", "style"):
+            elif ch.tag in all_skip_tags:
                 continue
             elif ch.tag == "details" and _has_cls(ch, "proof"):
                 continue
@@ -267,11 +292,13 @@ def _plain_text(node, skip_classes=()):
 
 
 def count_kp_words(fragment):
-    """Deterministic knowledge-point word budget count.
+    """Deterministic knowledge-point minimum-information count.
 
     Scope: everything before the first top-level .past-q / .quiz-item (i.e. the
-    knowledge-point block: terms + concept link + memlist, including term titles,
-    quotes, symbols and text examples). Excludes <details class="proof"> and <svg>.
+    knowledge-point block: terms + concept link + memlist + optional derivation
+    block, including term titles, quotes, symbols and text examples). Excludes
+    <details class="proof">, <svg>, <table> and <div class="formula"> subtrees so
+    step-by-step tables and display formulas do not eat the prose budget.
     Counts each CJK character as 1 and each contiguous ASCII alphanumeric run
     ([A-Za-z0-9]+) as 1 after stripping LaTeX commands (\frac etc.).
     """
@@ -280,7 +307,7 @@ def count_kp_words(fragment):
     for ch in _el_children(root):
         if _has_cls(ch, "past-q") or _has_cls(ch, "quiz-item"):
             break
-        pieces.append(_plain_text(ch))
+        pieces.append(_plain_text(ch, skip_classes=("formula",), skip_tags=("table",)))
     text = re.sub(r"\\[a-zA-Z]+\*?", " ", " ".join(pieces))
     cjk = len(re.findall(r"[\u3400-\u4dbf\u4e00-\u9fff]", text))
     runs = len(re.findall(r"[A-Za-z0-9]+", text))
@@ -324,6 +351,12 @@ def fragment_hard_errors(txt, kind="node"):
     probs = fragment_tag_problems(cur)
     if probs:
         errors.append("HTML 标签未闭合/错配（%s）" % "; ".join(probs))
+    for m in re.finditer(r"\$\$([\s\S]*?)\$\$|\$([^$\n]+?)\$", cur):
+        tex = m.group(1) if m.group(1) is not None else m.group(2)
+        bad = sorted({hex(ord(c)) for c in tex if ord(c) < 32 and c not in ("\n", "\r")})
+        if bad:
+            errors.append("公式内包含控制字符（%s）：LaTeX 反斜杠被转义损坏，须以原始字符串写标准 LaTeX" % ", ".join(bad))
+            break
     if kind == "node":
         nbad = sorted(tags & NODE_FORBIDDEN_TAGS)
         if nbad:
@@ -375,7 +408,7 @@ def _term_structure_warnings(terms_node, rel):
     return warns
 
 
-def fragment_teaching_warnings(txt, kind, rel, mode="standard"):
+def fragment_teaching_warnings(txt, kind, rel, mode="standard", word_budgets=None):
     """Pedagogical / style warnings: non-blocking in normal build, blocked by --strict."""
     warnings = []
     cur = (txt or "").strip()
@@ -460,14 +493,21 @@ def fragment_teaching_warnings(txt, kind, rel, mode="standard"):
         if indices != sorted(indices):
             warnings.append("%s: 三块与四段式顺序错误，应为 名词(如有) → 概念联系 → 必记 → 真题 → 自测" % rel)
 
+        cut = min([i for i in (first_past_idx, first_quiz_idx) if i is not None] or [len(top_els)])
+        teach_text = " ".join(_plain_text(e) for e in top_els[:cut])
+        for kw in ("显然", "易知", "同理可得", "直接得"):
+            if kw in teach_text:
+                warnings.append("%s: 讲解段出现跳步词「%s」；须写清这一步的理由，不能跳过推理" % (rel, kw))
+
         wc = count_kp_words(cur)
-        lo, hi = WORD_BUDGETS.get(mode, WORD_BUDGETS["standard"])
-        if mode == "skim":
-            if wc > hi:
-                warnings.append("%s: 知识点字数 %d 超出 skim 上限 %d 字（不含真题/自测/折叠证明/SVG）" % (rel, wc, hi))
-        elif not (lo <= wc <= hi):
-            warnings.append("%s: 知识点字数 %d 不在 %s 区间 %d–%d 字内（不含真题/自测/折叠证明/SVG）"
-                            % (rel, wc, mode, lo, hi))
+        budgets = word_budgets or WORD_BUDGETS
+        lo, hi = budgets.get(mode, budgets.get("standard", (200, None)))
+        if wc < lo:
+            warnings.append("%s: 知识点字数 %d 低于 %s 下限 %d 字（不含真题/自测/折叠证明/SVG/表格/独立公式框）"
+                            % (rel, wc, mode, lo))
+        elif hi is not None and wc > hi:
+            warnings.append("%s: 知识点字数 %d 超出 %s 上限 %d 字（区间 %d–%d；不含真题/自测/折叠证明/SVG/表格/独立公式框）"
+                            % (rel, wc, mode, hi, lo, hi))
 
         for pq in _nodes_with_class(root, "pq-src"):
             stxt = _plain_text(pq)
@@ -657,14 +697,19 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
     if not isinstance(rewrite_depth, int) or isinstance(rewrite_depth, bool) or not (0 <= rewrite_depth <= MAX_NODE_DEPTH):
         raise BuildError("rewriteDepth must be an integer between 0 and %d" % MAX_NODE_DEPTH)
 
+    word_budgets = resolve_word_budgets(outline)
+
     dropped = outline.get("dropped", [])
     if not isinstance(dropped, list):
         raise BuildError("dropped must be a list")
     for di, dit in enumerate(dropped):
         if not isinstance(dit, dict):
             warnings.append("dropped[%d] should be an object with title/reason/evidence" % di)
-        elif not (str(dit.get("title") or "").strip() and str(dit.get("reason") or "").strip() and str(dit.get("evidence") or "").strip()):
-            warnings.append("dropped[%d]: requires non-empty title, reason and evidence" % di)
+        else:
+            if not (str(dit.get("title") or "").strip() and str(dit.get("reason") or "").strip() and str(dit.get("evidence") or "").strip()):
+                warnings.append("dropped[%d]: requires non-empty title, reason and evidence" % di)
+            if dit.get("note") is not None and not isinstance(dit.get("note"), str):
+                warnings.append("dropped[%d].note should be a short background string (or omitted)" % di)
 
     pages = outline.get("pages")
     if not isinstance(pages, list) or not pages:
@@ -738,6 +783,9 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
                 errors.append("%s: hard must be true/false" % where)
             check_freq(node.get("freq"), where)
             check_stars(node.get("stars"), where)
+            npr = node.get("prereq")
+            if npr is not None and (not isinstance(npr, list) or any(not isinstance(x, str) for x in npr)):
+                errors.append("%s: prereq must be a list of node id strings" % where)
             if node.get("file"):
                 frag_files.append((node["file"], "node"))
                 if not (src / node["file"]).exists():
@@ -799,15 +847,38 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
     for p in pages:
         if p.get("_kind") != "chapter":
             continue
-        for q in (p.get("prereq") or []):
+        cpr = p.get("prereq")
+        if cpr is not None and not isinstance(cpr, list):
+            warnings.append("%s: prereq should be a list of chapter ids" % p["id"])
+            continue
+        for q in (cpr or []):
             if q not in chapters:
                 warnings.append("%s: unknown prereq id %r" % (p["id"], q))
+
+    all_node_id_set = set(a["node"]["id"] for a in all_nodes)
+    for a in all_nodes:
+        nid = a["node"]["id"]
+        for q in (a["node"].get("prereq") or []):
+            if not isinstance(q, str) or q not in all_node_id_set:
+                warnings.append("node %r: unknown prereq id %r" % (nid, q))
+            elif q == nid:
+                warnings.append("node %r: prereq must not reference itself" % nid)
+
+    # Hierarchy check: flat chapter->leaf trees make downward subtree rewrites degenerate to 1 node.
+    top_level_nodes = [a["node"] for a in all_nodes if a["depth"] == 1]
+    nonleaf_nodes = [a["node"] for a in all_nodes if a["node"].get("children")]
+    if len(all_nodes) >= 10 and (len(nonleaf_nodes) < 2 or len(nonleaf_nodes) < len(top_level_nodes) / 3.0):
+        warnings.append(
+            "知识树过于扁平（%d 个节点中仅 %d 个带子节点）：章下平铺叶节点会让「向下 2 代」子树重写只剩自身；"
+            "建议按「章 → 核心主题（一级父节点） → 细分考点（二级子节点）」建 2–3 层（章下），父节点本身也写完整三块"
+            % (len(all_nodes), len(nonleaf_nodes)))
 
     if errors:
         raise BuildError("validation failed:\n  - " + "\n  - ".join(errors))
 
     # fragment sanity: safety/structural failures -> BuildError (exit 1); pedagogy -> warnings (--strict fails)
     node_ids = set(a["node"]["id"] for a in all_nodes)
+    node_title_by_id = {a["node"]["id"]: a["node"]["title"] for a in all_nodes}
     mode_by_file = {a["node"].get("file"): (a["node"].get("mode") or "standard") for a in all_nodes}
     hard_errors = []
     for rel, kind in frag_files:
@@ -817,7 +888,7 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
             raise BuildError("cannot read %s: %s" % (rel, e))
         for e in fragment_hard_errors(txt, kind):
             hard_errors.append("%s: %s" % (rel, e))
-        warnings.extend(fragment_teaching_warnings(txt, kind, rel, mode_by_file.get(rel, "standard")))
+        warnings.extend(fragment_teaching_warnings(txt, kind, rel, mode_by_file.get(rel, "standard"), word_budgets))
         if kind == "docs":
             for m in re.finditer(r'<div\b[^>]*\bclass="(?:[^"]*\s)?fc(?:\s[^"]*)?"[^>]*>', txt, re.I):
                 tag = m.group(0)
@@ -923,6 +994,16 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
             has_table = any(n.tag == "table" for n in _iter_nodes(groot))
             if len(howtos) != 2 or not has_axis_el or has_table:
                 warnings.append("%s: 学习指南页只保留两个 .howto 图示例子 + 抢分路径数轴（不放考试信息表格/其他表格）" % rel)
+        if kind == "docs" and (re.search(r'(?:^|[/\\])synthesis\.html$', rel) or any(p.get("_kind") == "doc" and p.get("file") == rel and p.get("id") == "synthesis" for p in pages)):
+            sroot = parse_fragment_tree((src / rel).read_text(encoding="utf-8"))
+            has_svg = any(n.tag == "svg" for n in _iter_nodes(sroot))
+            has_step_tbl = any(n.tag == "table" for n in _iter_nodes(sroot))
+            has_quiz = bool(_nodes_with_class(sroot, "quiz-item"))
+            if has_quiz:
+                warnings.append("%s: 跨章串讲页不放 .quiz-item 自测题（串讲写主链路步骤与大题模板，练习归节点与模拟卷）" % rel)
+            if not has_svg or not has_step_tbl:
+                warnings.append("%s: 跨章串讲页应同时包含主链路安全内联 SVG 图与分步/模板表格（当前 svg=%s, table=%s）"
+                                % (rel, "有" if has_svg else "无", "有" if has_step_tbl else "无"))
     has_axis_host = False
     for rel, kind in frag_files:
         if kind != "docs":
@@ -1034,21 +1115,34 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
                 bridge_agent_label = bridge_agent_label or st.get("agentLabel")
         except Exception:
             pass
-    if b_url or b_tok:
+    if not no_bridge and (b_url or b_tok):
         if not (b_url.startswith(("http://127.0.0.1", "http://localhost")) and b_tok):
             raise BuildError("--bridge-url must be http://127.0.0.1:<port> and --bridge-token must be non-empty")
-        bridge_cfg = {"url": b_url.rstrip("/"), "token": b_tok}
+        bridge_cfg = {"enabled": True, "url": b_url.rstrip("/"), "token": b_tok}
         if bridge_start_cmd:
             bridge_cfg["startCmd"] = bridge_start_cmd
         if bridge_agent_label:
             bridge_cfg["agentLabel"] = bridge_agent_label
-        if not no_bridge and state_file.is_file():
+        if state_file.is_file():
             try:
                 st2 = json.loads(state_file.read_text(encoding="utf-8"))
                 if isinstance(st2, dict) and st2.get("loginCmd"):
                     bridge_cfg["loginCmd"] = st2["loginCmd"]
             except Exception:
                 pass
+    elif no_bridge:
+        # Explicit share copy: never expose local paths, ports or tokens; reader sees share-only notice.
+        bridge_cfg = {"enabled": False, "shareOnly": True}
+    else:
+        # Local tutorial built before bridge was ever started: distinguish from a share copy so the
+        # reader gets an opt-in explanation modal instead of a misleading "share state" toast.
+        import shlex
+        import subprocess
+        local_out = Path(out).resolve() if out else (src.parent / (safe_filename(course) + "-期末速成教程.html"))
+        bridge_script = str(Path(__file__).resolve().parent / "tutor_bridge.py")
+        cmd_parts = [sys.executable, bridge_script, "--src", str(src), "--out", str(local_out)]
+        start_cmd = subprocess.list2cmdline(cmd_parts) if sys.platform.startswith("win") else shlex.join(cmd_parts)
+        bridge_cfg = {"enabled": False, "shareOnly": False, "startCmd": start_cmd}
 
     # ---------- auto knowledge map page ----------
     auto_map = False
@@ -1220,6 +1314,15 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
                 line += "：" + esc(rev["note"])
             banner = '<div class="revision">%s<button type="button" class="rev-ok" data-id="%s">我懂了</button></div>' % (line, esc(nid))
 
+        prereq_links = []
+        for q in (n.get("prereq") or []):
+            if isinstance(q, str) and q in node_title_by_id and q != nid:
+                prereq_links.append('<a class="prereq-link" href="#%s">%s</a>' % (esc(q), esc(node_title_by_id[q])))
+        prereq_bar = (
+            '<div class="kp-prereq"><span class="kp-prereq-label">先修</span>%s</div>\n'
+            % "、".join(prereq_links)
+        ) if prereq_links else ""
+
         frag = read_fragment(n["file"])
         kids = n.get("children") or []
         kids_html = "\n".join(render_node(info_by_node_id[id(c)]) for c in kids)
@@ -1227,9 +1330,9 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
         return (
             '<section class="kp depth-%d" id="%s" data-kp="%s" data-ch="%s" data-title="%s" data-path="%s" data-track="1">\n'
             '<div class="kp-head">\n<%s class="kp-title">%s</%s>\n%s\n<div class="kp-tools">%s</div>\n</div>\n'
-            '%s\n<div class="kp-body">\n%s\n</div>\n%s</section>'
+            '%s%s\n<div class="kp-body">\n%s\n</div>\n%s</section>'
             % (depth, esc(nid), esc(nid), esc(info["chapter_id"]), esc(title), esc(payload),
-               tag, esc(title), tag, "".join(head_bits), "".join(tools), banner, frag, kids_html)
+               tag, esc(title), tag, "".join(head_bits), "".join(tools), prereq_bar, banner, frag, kids_html)
         )
 
     map_page_html = (
@@ -1239,7 +1342,7 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
         '  <div class="km-main">\n'
         '    <div class="km-top"><span id="kmStats">加载中…</span><span class="km-top-right"><label class="km-toggle"><input type="checkbox" id="kmHideDone"> 隐藏已掌握</label>'
         '<button type="button" class="help-btn" aria-label="查看地图说明" aria-expanded="false" '
-        'data-help="点节点看未掌握清单，点条目跳教程。&#10;绿 = 已掌握 · 小条 = 掌握度 · 开关可淡出已掌握。">?</button></span></div>\n'
+        'data-help="点节点看未掌握清单与先修项，点条目跳教程。&#10;绿 = 已掌握 · 小条 = 掌握度 · 开关可淡出已掌握。&#10;虚线 = 前置依赖（前置 → 本节点），右侧可点先修/后续跳转。">?</button></span></div>\n'
         '    <div class="km-canvas" id="kmCanvas"></div>\n'
         '  </div>\n'
         '  <aside class="km-panel" id="kmPanel"></aside>\n'
@@ -1247,18 +1350,26 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
         % (MAP_ID, MAP_TITLE, MAP_TITLE, cheer_html({}, "map"))
     )
 
+    has_drop_note = any(isinstance(it, dict) and str(it.get("note") or "").strip() for it in dropped)
     drop_rows = []
     for it in dropped:
         if isinstance(it, dict):
             dt = it.get("title") or ""
             dr = it.get("reason") or ""
             de = it.get("evidence") or ""
+            dn = it.get("note") or ""
         else:
-            dt, dr, de = str(it), "", ""
-        drop_rows.append(
-            '<tr><td><b>%s</b></td><td>%s</td><td>%s</td></tr>'
-            % (esc(dt), esc(dr) or "—", esc(de) or "—")
-        )
+            dt, dr, de, dn = str(it), "", "", ""
+        if has_drop_note:
+            drop_rows.append(
+                '<tr><td><b>%s</b></td><td>%s</td><td>%s</td><td>%s</td></tr>'
+                % (esc(dt), esc(dr) or "—", esc(de) or "—", esc(dn) or "—")
+            )
+        else:
+            drop_rows.append(
+                '<tr><td><b>%s</b></td><td>%s</td><td>%s</td></tr>'
+                % (esc(dt), esc(dr) or "—", esc(de) or "—")
+            )
     target_labels = {"pass": "及格（60–70）", "mid": "中上（70–85）", "high": "冲高分（85+）"}
     target_label = target_labels.get(target, target)
     node_titles = set()
@@ -1271,19 +1382,22 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
         if dt_check and dt_check in node_titles:
             warnings.append("dropped item %r also appears as a knowledge-tree node title; dropped items must not stay in the tree/body" % dt_check)
     if drop_rows:
-        drop_lead = "当前目标分：%s。以下考点按目标分先不学，把时间留给抢分路径。" % esc(target_label)
+        drop_lead = "当前目标分：%s。以下考点按目标分先不学或仅作了解，把时间留给抢分路径。" % esc(target_label)
+        if has_drop_note:
+            drop_lead += "「背景速览」供考前扫一眼背景概念，不计入考频权重与自测。"
         drop_table_rows = "\n".join(drop_rows)
     else:
         drop_lead = "当前目标分：%s。本册按目标分未设强制放弃项（保留全部核心考点），时间紧时优先保证抢分路径。" % esc(target_label)
-        drop_table_rows = '<tr><td colspan="3">无整项放弃：按当前目标分保留全部核心考点；若目标分调整或老师划出范围，回对话告诉我重新裁剪即可。</td></tr>'
+        drop_table_rows = '<tr><td colspan="%d">无整项放弃：按当前目标分保留全部核心考点；若目标分调整或老师划出范围，回对话告诉我重新裁剪即可。</td></tr>' % (4 if has_drop_note else 3)
+    drop_note_th = '<th>背景速览（了解即可）</th>' if has_drop_note else ''
     dropped_page_html = (
         '<section class="page" id="%s" data-title="%s">\n'
         '<header class="page-head"><div class="kicker">冲刺</div><h1>%s</h1></header>\n'
         '<div class="doc-body">\n'
         '<p class="lead">%s</p>\n'
-        '<table><thead><tr><th>放弃内容</th><th>为什么放弃</th><th>依据（真题）</th></tr></thead><tbody>\n%s\n</tbody></table>\n'
+        '<table><thead><tr><th>放弃内容</th><th>为什么放弃</th><th>依据（真题）</th>%s</tr></thead><tbody>\n%s\n</tbody></table>\n'
         '</div>\n%s</section>'
-        % (DROP_ID, esc(DROP_TITLE), esc(DROP_TITLE), drop_lead, drop_table_rows, cheer_html({"id": DROP_ID}, "dropped"))
+        % (DROP_ID, esc(DROP_TITLE), esc(DROP_TITLE), drop_lead, drop_note_th, drop_table_rows, cheer_html({"id": DROP_ID}, "dropped"))
     )
 
     # ---------- 章节页尾「下一章」跳转按钮（构建期自动插入，源码无需手写） ----------
@@ -1364,6 +1478,10 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
     pages_html = "\n".join(page_parts)
 
     # ---------- embedded JSON ----------
+    def prereq_list(d):
+        pr = d.get("prereq")
+        return [q for q in pr if isinstance(q, str)] if isinstance(pr, list) else []
+
     def tree_node(n):
         return {
             "id": n["id"], "title": n["title"], "type": "kp",
@@ -1371,6 +1489,7 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
             "stars": stars_of(n),
             "hard": bool(n.get("hard")),
             "freq": n.get("freq") or "",
+            "prereq": prereq_list(n),
             "children": [tree_node(c) for c in (n.get("children") or [])],
         }
 
@@ -1378,6 +1497,7 @@ def build(src, out=None, bridge_url=None, bridge_token=None, bridge_start_cmd=No
         {
             "id": p["id"], "title": p["title"], "type": "chapter",
             "imp": p.get("importance"), "stars": stars_of(p), "freq": p.get("freq") or "",
+            "prereq": prereq_list(p),
             "children": [tree_node(c) for c in (p.get("children") or [])],
         }
         for p in pages if p["_kind"] == "chapter"

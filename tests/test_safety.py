@@ -225,7 +225,7 @@ class BridgeEndToEndTests(unittest.TestCase):
     def _run_and_wait(self, b, questions=None):
         if questions is None:
             questions = [{"id": "q-1", "kp": self.nid, "type": "没看懂定义", "text": "测试"}]
-        info = b.start_rewrite({"questions": questions})
+        info = b.start_rewrite({"confirmed": True, "questions": questions})
         jid = info["job"]
         deadline = time.time() + 90
         while time.time() < deadline:
@@ -406,7 +406,7 @@ class BridgeEndToEndTests(unittest.TestCase):
         b = tb.Bridge(self.src, self.out, 19991, "tok-test",
                       agent_cmd='"%s" "%s"' % (sys.executable, script), agent_timeout=60)
         b.build()
-        info = b.start_rewrite({"questions": [{"id": "q-skim", "kp": nid, "type": "没看懂定义", "text": "讲深一点"}]})
+        info = b.start_rewrite({"confirmed": True, "questions": [{"id": "q-skim", "kp": nid, "type": "没看懂定义", "text": "讲深一点"}]})
         deadline = time.time() + 60
         time.sleep(0.3)
         # Concurrent external edit to live outline.json must survive bridge's mode update.
@@ -455,7 +455,7 @@ class BridgeEndToEndTests(unittest.TestCase):
             "pathlib.Path('.ect-rewrite/summary.json').write_text(json.dumps({'dimension':'综合理解','note':'正常改写','resolvedIds':['q-out']}), encoding='utf-8')\n"
         )
         b = self._make_bridge(fake)
-        info = b.start_rewrite({"questions": [{"id": "q-out", "kp": self.nid, "text": "范围测试"}]})
+        info = b.start_rewrite({"confirmed": True, "questions": [{"id": "q-out", "kp": self.nid, "text": "范围测试"}]})
         time.sleep(0.3)
         outside_p.write_text(outside_orig + "\n<!-- EXTERNAL_CONCURRENT_EDIT -->\n", encoding="utf-8")
         deadline = time.time() + 60
@@ -485,7 +485,7 @@ class BridgeEndToEndTests(unittest.TestCase):
             "pathlib.Path('.ect-rewrite/summary.json').write_text(json.dumps({'dimension':'综合理解','note':'合并测试','resolvedIds':['q-merge']}), encoding='utf-8')\n"
         )
         b1 = self._make_bridge(fake_merge)
-        info = b1.start_rewrite({"questions": [{"id": "q-merge", "kp": self.nid, "text": "并发合并"}]})
+        info = b1.start_rewrite({"confirmed": True, "questions": [{"id": "q-merge", "kp": self.nid, "text": "并发合并"}]})
         time.sleep(0.25)
         live_mid = self.node_path.read_text(encoding="utf-8")
         self.node_path.write_text(live_mid.replace(second_plain, second_plain.replace("通俗：", "通俗：外部并发补充·"), 1), encoding="utf-8")
@@ -509,7 +509,7 @@ class BridgeEndToEndTests(unittest.TestCase):
         )
         b2 = self._make_bridge(fake_conflict)
         rev_before = json.loads((self.src / "revisions.json").read_text(encoding="utf-8"))["nodes"][self.nid]["rev"]
-        info = b2.start_rewrite({"questions": [{"id": "q-conflict", "kp": self.nid, "text": "并发冲突"}]})
+        info = b2.start_rewrite({"confirmed": True, "questions": [{"id": "q-conflict", "kp": self.nid, "text": "并发冲突"}]})
         time.sleep(0.25)
         live_mid = self.node_path.read_text(encoding="utf-8")
         self.assertIn(cur_first_plain, live_mid)
@@ -574,14 +574,14 @@ class BridgeEndToEndTests(unittest.TestCase):
         tb.resolve_agent_cmd = lambda *a, **k: (None, "模拟找不到 CLI")
         try:
             with self.assertRaises(tb.BridgeOpError):
-                b.start_rewrite({"questions": [{"id": "q1", "kp": self.nid, "text": "x"}]})
+                b.start_rewrite({"confirmed": True, "questions": [{"id": "q1", "kp": self.nid, "text": "x"}]})
             self.assertEqual(len(b.jobs), 0, "agent_missing must not leave a running job")
         finally:
             tb.resolve_agent_cmd = orig_resolve
 
         b.jobs["other"] = {"state": "running", "startedAt": time.time()}
         with self.assertRaises(RuntimeError):
-            b.start_rewrite({"questions": [{"id": "q1", "kp": self.nid, "text": "x"}]})
+            b.start_rewrite({"confirmed": True, "questions": [{"id": "q1", "kp": self.nid, "text": "x"}]})
         self.assertEqual(len(b.jobs), 1, "busy rejection must not insert extra jobs")
 
 

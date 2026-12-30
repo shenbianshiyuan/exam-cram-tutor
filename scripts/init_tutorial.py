@@ -46,8 +46,11 @@ def outline_template(course):
             {"id": "ch01", "kind": "chapter", "group": "章节",
              "title": "第 1 章 · 章节标题（按知识依赖排序，不一定照抄教材目录）",
              "stars": 3, "importance": 2, "hours": 1.5, "prereq": [], "children": [
-                 {"id": "kp-1-1", "title": "1.1 知识点标题", "stars": 3, "importance": 2,
-                  "mode": "standard", "freq": "1/1 卷 · 估计", "file": "nodes/kp-1-1.html"},
+                 {"id": "kp-1-1", "title": "1.1 核心主题（一级父节点，可写 prereq）", "stars": 3, "importance": 2,
+                  "mode": "standard", "freq": "1/1 卷 · 估计", "file": "nodes/kp-1-1.html", "prereq": [], "children": [
+                      {"id": "kp-1-1-1", "title": "1.1.1 细分考点（二级子节点）", "stars": 3, "importance": 2,
+                       "mode": "standard", "freq": "1/1 卷 · 估计", "file": "nodes/kp-1-1-1.html", "prereq": []},
+                  ]},
              ]},
             {"id": "mock", "kind": "doc", "group": "冲刺", "title": "模拟卷",
              "file": "pages/mock.html", "cheer": "像正式考试一样先做一遍，再对答案。"},
@@ -101,7 +104,17 @@ FRAGMENTS = {
     ),
     "nodes/kp-1-1.html": (
         "<!-- TODO: 替换为三块正文（references/writing-guide.md §二.2），顺序固定、除此之外什么都不写：\n"
-        "  1) 知识点（四段式，权威口径见 references/writing-guide.md §一）：有新名词才写 div.terms（零新名词省略）→ p「概念联系：…」（前置衔接融这里）→ p「必记：」+ ol.memlist → 定理旁 details.proof 折叠证明；篇幅 skim ≤150 / standard 200–300 / deep 300–420（统一字数口径）\n"
+        "  1) 知识点（四段式 + 可选演算块，权威口径见 references/writing-guide.md §一）：有新名词才写 div.terms（零新名词省略）→ p「概念联系：…」→ p「必记：」+ ol.memlist → 定理旁 details.proof；之后、首个 past-q 前可放 SVG/table/formula 演算块；正文下限 skim ≥80 / standard ≥200 / deep ≥300（默认不设上限，图表不计字数）\n"
+        "  2) 真题及讲解：1–2 个 div.past-q（div.pq-src → p.pq-q →（选择/判断：ol.q-opts[data-answer=\"C\"]，每个选项一个 li）→ 与自测完全相同的 details.quiz-a）\n"
+        "  3) 自测题：1–4 个 div.quiz-item（div.quiz-q →（选择：ol.q-opts）→ details.quiz-a[summary: 答案与解析] > div.answer）\n"
+        "  真题与自测答案格式一致：details.quiz-a > summary「答案与解析」+ div.answer 内 <p><span class=\"ans-key\">答案：…</span></p>（独占 p）+ 另起 <p>解析：…</p>（真题可加采分点 p）。缺 ans-key 答案块为结构硬错误。\n"
+        "  选择题/判断题必须写 ol.q-opts[data-answer]；非选择题不写选项（模板只给一个「答案解析」按钮）。 -->\n"
+        "<p><strong>概念联系</strong>：待写（零新名词时从概念联系开始；有新名词请在上方补 div.terms）。</p>\n"
+        "<p><strong>必记</strong>：</p>\n<ol class=\"memlist\"><li><span class=\"mem-tag\">要点</span>待写</li></ol>\n"
+    ),
+    "nodes/kp-1-1-1.html": (
+        "<!-- TODO: 替换为三块正文（references/writing-guide.md §二.2），顺序固定、除此之外什么都不写：\n"
+        "  1) 知识点（四段式 + 可选演算块，权威口径见 references/writing-guide.md §一）：有新名词才写 div.terms（零新名词省略）→ p「概念联系：…」→ p「必记：」+ ol.memlist → 定理旁 details.proof；之后、首个 past-q 前可放 SVG/table/formula 演算块；正文下限 skim ≥80 / standard ≥200 / deep ≥300（默认不设上限，图表不计字数）\n"
         "  2) 真题及讲解：1–2 个 div.past-q（div.pq-src → p.pq-q →（选择/判断：ol.q-opts[data-answer=\"C\"]，每个选项一个 li）→ 与自测完全相同的 details.quiz-a）\n"
         "  3) 自测题：1–4 个 div.quiz-item（div.quiz-q →（选择：ol.q-opts）→ details.quiz-a[summary: 答案与解析] > div.answer）\n"
         "  真题与自测答案格式一致：details.quiz-a > summary「答案与解析」+ div.answer 内 <p><span class=\"ans-key\">答案：…</span></p>（独占 p）+ 另起 <p>解析：…</p>（真题可加采分点 p）。缺 ans-key 答案块为结构硬错误。\n"
